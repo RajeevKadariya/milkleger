@@ -1,0 +1,40 @@
+[project]
+name = "milkleger-backend"
+version = "1.0.0"
+description = "MilkLedger dairy management API"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-q --strict-markers --strict-config"
+filterwarnings = [
+    "error::DeprecationWarning:app.*",
+]
+markers = [
+    "slow: tests that run the full seed",
+]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/seed.py"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "C4", "SIM", "RET", "ARG", "PIE"]
+ignore = [
+    "E501",   # line length handled by the formatter
+    "B008",   # FastAPI dependencies are function calls in defaults
+    "ARG001", # unused arguments are common in FastAPI handlers
+    "ARG002",
+    "RET504",
+    "SIM108",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ARG001", "ARG002", "E402", "F401", "B011"]
+"app/schemas/*" = ["RUF012"]
