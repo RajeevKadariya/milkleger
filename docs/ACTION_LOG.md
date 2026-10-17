@@ -870,11 +870,26 @@ renamed demo products — see `PROGRESS.md §3`.
 | 415 | 10:19 | `npm run lint` + `npx playwright test e2e/notifications.spec.ts` | ✅ 15 warnings · **2/2** |
 | 416 | 10:22 | `npm run e2e` — **final full suite** | ✅ **63/63**, 5.3 min |
 | 417 | 10:24 | Swept the docs for stale counts (`43/43`, `61/61`, `937.50`, `2482 modules`, "no code-splitting", "not a git repository") and updated `docs/PROGRESS.md`, `docs/FRONTEND.md`, `docs/PLAN.md`, `docs/RUNNING.md` to **63/63** and 20 new specs | updated — only accurate *historical* session records still carry the older numbers |
+| 418 | 10:26 | Checked the pre-commit facts: `git config user.name/email`, `gh auth status`, secret-looking paths, largest files | ✅ identity set (`RajeevKadariya`); `gh` logged in with **`repo`** scope; **no** `.env`/key/credential files; largest file is `frontend/package-lock.json` at 172 K |
+| 419 | 10:27 | Staged `backend/` and committed | ✅ `2f6a56f` — 83 files, 10,356 insertions; verified **no** `*.db`/`*.pyc`/`__pycache__`/`.venv` staged |
+| 420 | 10:28 | Staged `frontend/` and committed | ✅ `a8e863e` — 164 files, 25,224 insertions; verified no `node_modules`/`dist`/`test-results` staged |
+| 421 | 10:29 | Staged `docs/` + `IMPLEMENTATION_PLAN.md` + `FRONTEND-PLANS.md` + `scripts/reinit.sh` | ⚠️ noticed `scripts/package-lock.json` — an 86-byte npm artifact (`{"name":"scripts","packages":{}}`) with **no `package.json`**; **unstaged it** rather than commit junk |
+| 422 | 10:29 | Committed the docs | ✅ `724693e` — 8 files, 3,485 insertions; **255 files tracked** |
+| 423 | 10:31 | **Created the private remote** — `gh repo create milkleger --private --source=. --remote=origin` | ✅ <https://github.com/RajeevKadariya/milkleger> |
+| 424 | 10:31 | `git push -u origin master` | ✅ new branch pushed; `master` now tracks `origin/master` |
+| 425 | 10:32 | Verified the remote with `gh repo view --json visibility` + `git ls-remote` | ✅ **PRIVATE**; remote head `724693e` = local head |
+| 426 | 10:33 | Recorded the commit/remote in `docs/PROGRESS.md` (§0 + §5), `docs/FRONTEND.md` (§8) and `docs/RUNNING.md` (§7) | updated |
 
 ### Conclusion (session 12)
 
 Nothing was missing on screen; this session closed the two engineering items that were still open and
-then let the new tests find a real bug. **Code-splitting landed in two steps.** First every non-login
+then let the new tests find a real bug. It ended with the user's go-ahead to publish: the work is now
+**3 commits on `master`, pushed to a private remote**
+(<https://github.com/RajeevKadariya/milkleger>). Before that instruction **no git write command had
+ever been run** by this workstream — and the `.gitignore` work above is exactly why the import is
+clean: `git ls-files` is 255 files with **no** `dev.db` (1.7 MB of live workspace data), `__pycache__`
+or bytecode, and one junk file (`scripts/package-lock.json`) was deliberately left untracked instead
+of being put in history. **Code-splitting landed in two steps.** First every non-login
 screen became a `lazyPage()` chunk (`src/app/lazy-page.tsx` adapts **named** exports, because
 `React.lazy` only understands `default` and this codebase deliberately uses named exports — no fake
 defaults were added). One entry chunk went **937.50 kB → 367.66 kB** and the `>500 kB` build warning
@@ -906,10 +921,11 @@ already exposes the same toggle. Fixed in the page only (no backend change) and 
 `<dt>` — assert `columnheader` / `term` roles instead.
 
 Housekeeping and honesty: `backend/.gitignore` was added, because the repo **is** a git repository now
-(the user ran `git init`; still **0 commits**, nothing staged — and nothing was staged or committed by
-me) and without it a `git add .` would sweep in the 1.7 MB live `dev.db` plus `__pycache__` output
-including a stale `.pyc` for a migration module that no longer exists. `git ls-files --others
---exclude-standard` now lists 255 files with no database or bytecode.
+(the user ran `git init`; at that point **0 commits**, nothing staged — no git write command had been
+run by me) and without it a `git add .` would sweep in the 1.7 MB live `dev.db` plus `__pycache__`
+output including a stale `.pyc` for a migration module that no longer exists. `git ls-files --others
+--exclude-standard` now lists 255 files with no database or bytecode — which is exactly why the import
+below goes in clean.
 
 Final: `tsc -b --force` → 0 errors · `lint` → 0 errors (15 warnings, none new) · `vitest` → **46
 pass** · `vite build` → OK, **no chunk-size warning** (2484 modules, entry 357.67 kB / gzip 111.26 kB)

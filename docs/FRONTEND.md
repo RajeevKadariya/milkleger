@@ -660,9 +660,10 @@ Verified: identical probe → **0/8 stale**; 422 rejection leaves **no partial r
   page's in `app-layout.tsx`. Removing either leaves a lazy component with no boundary above it,
   which React treats as a crash. `RouteFallback` lives in its own module for exactly this reason:
   importing it from `app-layout.tsx` would pull the lazy shell back into the eager graph.
-- **The directory is now a git repo (`git init`, zero commits).** Nothing is committed; see
-  `PROGRESS.md §0`. `backend/.gitignore` was added in session 12 so a future `git add .` cannot
-  sweep in `dev.db` or `__pycache__`.
+- **The directory is now a git repo, committed and pushed to a private remote.** The initial import
+  is 3 commits on `master` → <https://github.com/RajeevKadariya/milkleger> (private). `backend/.gitignore`
+  was added in session 12 so `dev.db` and `__pycache__` are excluded; `scripts/package-lock.json` is
+  deliberately left untracked. See `PROGRESS.md §0`.
 
 ---
 

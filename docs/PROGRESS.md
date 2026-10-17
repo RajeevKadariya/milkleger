@@ -13,8 +13,9 @@ Backend root: `backend/` · Frontend root: `frontend/` · Docs: `docs/`
 > add `--fresh` for a clean DB). The dev stack (backend `:8010`, Vite `:5173`) is currently
 > running.
 >
-> ⚠️ **The directory IS now a git repository** (`git init` was run by the user; branch `master`,
-> **no commits yet**). Nothing is staged or committed — see §0.
+> ⚠️ **The directory IS a git repository** (`git init` was run by the user; branch `master`), and on
+> the user's instruction the work is now **committed and pushed to a private remote**:
+> <https://github.com/RajeevKadariya/milkleger> (3 commits, nothing else staged). See §0.
 
 > Everything marked ✅ was confirmed by **running a command**. Anything not run is marked
 > 🟡 (written, unverified) or ❌ (not done). See `FRONTEND.md` for the deep frontend detail.
@@ -23,12 +24,26 @@ Backend root: `backend/` · Frontend root: `frontend/` · Docs: `docs/`
 
 ## 0. Repository state (read first)
 
-- **Now a git repository, still with zero commits.** `git init` was run by the user between
-  sessions (branch `master`, no commits, nothing staged). No git write command has been run by
-  this workstream: no `add`, no `commit`, no `checkout`, no `reset`. All work is **uncommitted but
-  present on disk**. `git status` → 6 top-level untracked entries.
-- **Nothing was discarded, deleted, or committed** in any session. Files were only **added**
-  (backend seed edit + entire `frontend/` + `docs/`).
+- **Committed and pushed to a private remote — on the user's explicit instruction.**
+  "sure lets commit it to a private repo for now" was the authorisation; before it, **no git write
+  command had ever been run** by this workstream. Now: branch `master` tracking
+  `origin` → <https://github.com/RajeevKadariya/milkleger> (**PRIVATE**, verified via
+  `gh repo view --json visibility`), **3 commits**, 255 files tracked, working tree clean apart from
+  one deliberately-excluded stray file (below).
+  | Commit | Scope |
+  |---|---|
+  | `2f6a56f` | `backend/` — FastAPI dairy ERP API (83 files) |
+  | `a8e863e` | `frontend/` — React + Vite client (164 files) |
+  | `724693e` | `docs/`, `IMPLEMENTATION_PLAN.md`, `FRONTEND-PLANS.md`, `scripts/reinit.sh` (8 files) |
+  It was **split into three area commits** rather than one initial import, so the history is
+  reviewable and bisectable; the docs commit records the state *before* the commit itself, with the
+  remote recorded in the follow-up commit.
+- **Excluded on purpose:** `scripts/package-lock.json` — an 86-byte npm artifact
+  (`{"name":"scripts","packages":{}}`) with **no `package.json`** beside it, created on 2026-10-16
+  07:22. It is junk rather than project state, so it was left **untracked** instead of being put in
+  history. Delete it if you agree; nothing depends on it.
+- **Nothing was discarded or deleted** in any session. Files were only **added** (backend seed edit +
+  entire `frontend/` + `docs/`).
   *Amended in session 11:* two files were **deleted because they became dead code**, with the
   justification recorded in `ACTION_LOG.md`:
   `src/features/misc/placeholder-page.tsx` (the last placeholder route, `/audit`, is now a real
@@ -44,7 +59,8 @@ Backend root: `backend/` · Frontend root: `frontend/` · Docs: `docs/`
   (`ff77d0c2b323_initial_schema` — the repo has a single revision, `d21a164df39b`). Added
   `backend/.gitignore` (Python caches, `.venv/`, `*.db`, `.env`); `git ls-files --others
   --exclude-standard` now yields **255 files, with no database or bytecode**.
-- **Do not commit unless asked.** The repo is ready to commit but that decision is the user's.
+- **Do not commit further without asking.** The initial import is pushed; keep to the same convention
+  (one logical change per commit, docs updated in the same commit).
 
 ---
 
@@ -701,13 +717,13 @@ SESSION 11 (Audit — the last placeholder; plus a shared date-range control):
 
 ## 5. Untracked / preservation check
 
-- **The tree is a git repo with no commits**, so *everything* is untracked by definition.
-  `git status --short` → 6 top-level entries (`backend/`, `frontend/`, `docs/`, `scripts/`,
-  `FRONTEND-PLANS.md`, `IMPLEMENTATION_PLAN.md`).
-- **Ignore coverage now correct:** `git ls-files --others --exclude-standard` lists **255 files**
-  and **no** `*.db`, `*.pyc` or `__pycache__` — the 1.7 MB workspace database and all bytecode are
-  excluded (see §0). `git status --ignored` reports only `backend/{.venv,.pytest_cache,.ruff_cache}`
-  (self-ignored by tool-generated `.gitignore` files inside them), `frontend/{node_modules,dist,test-results}`.
+- **The tree is committed and pushed**, so the working tree is clean except one file deliberately
+  left untracked (`scripts/package-lock.json` — see §0). `git ls-files` → **255 tracked files**.
+- **Ignore coverage correct:** **no** `*.db`, `*.pyc` or `__pycache__` is tracked — the 1.7 MB
+  workspace database and all bytecode are excluded (see §0). `git status --ignored --short` lists
+  exactly the expected set: `backend/{.venv,.pytest_cache,.ruff_cache,dev.db,dev.db-shm,dev.db-wal}`
+  plus every `__pycache__/`, and `frontend/{node_modules,dist}`. (`frontend/test-results/` and
+  `frontend/playwright-report/` do not exist right now — they were cleared after the final run.)
 - Whole tree re-inventoried in session 12: all expected backend + frontend sources present; the
   only deletions remain the two justified dead-code removals from session 11 (§0); **no stray**
   `*.bak/*.tmp/*.orig/*~` in the repo. Playwright's `frontend/test-results/` and

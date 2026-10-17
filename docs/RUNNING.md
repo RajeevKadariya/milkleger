@@ -274,8 +274,10 @@ npm run e2e -- --ui               # interactive mode
   `Desi Ghee (1 kg)` → `Ghee {(1kg)`) from `product.update` calls made **outside** this
   workstream. Left untouched; run `python -m app.seed --reset` only if you want the seeded names
   back.
-* **Git:** the directory **is a git repository now** (`git init`, branch `master`, **no commits
-  yet**). `.gitignore` coverage is complete (`frontend/.gitignore` + `backend/.gitignore`), so a
-  `git add .` will not pick up `node_modules/`, `dist/`, `test-results/`, `.venv/`, `__pycache__/`
-  or the 1.7 MB `dev.db`. **Nothing has been committed** — see `PROGRESS.md §0`.
+* **Git:** the work is **committed and pushed to a private remote** —
+  <https://github.com/RajeevKadariya/milkleger> (`master`, 3 commits: backend / frontend / docs).
+  `.gitignore` coverage is complete (`frontend/.gitignore` + `backend/.gitignore`), so
+  `node_modules/`, `dist/`, `test-results/`, `.venv/`, `__pycache__/` and the 1.7 MB `dev.db` are all
+  excluded. Use `scripts/reinit.sh` after cloning — the DB is **not** in the repo; see
+  `PROGRESS.md §0`.
 * No `docker-compose.yml`, `.env.example` or root `README.md` yet; this file covers that role.
