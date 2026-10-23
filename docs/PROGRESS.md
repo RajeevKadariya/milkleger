@@ -1,21 +1,24 @@
 # MilkLedger — Progress & Handoff
 
-Last updated: 2026-10-17 (session 12)
+Last updated: 2026-10-23 (session 15)
 Backend root: `backend/` · Frontend root: `frontend/` · Docs: `docs/`
 
-> **Resume here (next session).** Backend is complete. Frontend is **feature-complete and
-> hardened**: all **15 routes are real screens** (no placeholders), **route-level code-splitting
-> is in place** (the >500 kB chunk warning is gone; login first paint 937.50 kB → **496 kB**), and
-> **all 15 screens are now covered by Playwright** — **63/63 specs pass**. The only items left are
-> optional polish: a component test for `DataTable`/`ConfirmDialog`, the long-standing
-> `FRONTEND-BUG-1` (cmdk props), and backend hygiene. Full detail in §7.
-> **Start the whole stack with one command: `scripts/reinit.sh`** (see `RUNNING.md → Quick start`;
-> add `--fresh` for a clean DB). The dev stack (backend `:8010`, Vite `:5173`) is currently
-> running.
+> **Resume here (next session).** Backend and frontend are **complete**: all **16 routes are real
+> screens** (no placeholders), route-level code-splitting is in place, and **all 16 screens are
+> covered by Playwright** — **66/66 specs pass**. New in session 14: the **Daily Delivery
+> Register** (`/deliveries`); extended in session 15 so a regular can receive **several products
+> per shift** (milk + curd + paneer), plus **one-off extras**. The only items left are optional
+> polish: a component test for `DataTable`/`ConfirmDialog`, the long-standing `FRONTEND-BUG-1`
+> (cmdk props), and backend hygiene. Full detail in §7 and §8.
+> **Start the whole stack with one command: `./run.sh`** (see `RUNNING.md → Quick start`; add
+> `--fresh` for a clean DB). Inspect the database with `scripts/db.sh` (nothing to install).
+> The dev stack (backend `:8010`, Vite `:5173`) **is running** (session 15); `./run.sh` reuses it.
 >
 > ⚠️ **The directory IS a git repository** (`git init` was run by the user; branch `master`), and on
 > the user's instruction the work is now **committed and pushed to a private remote**:
-> <https://github.com/RajeevKadariya/milkleger> (3 commits, nothing else staged). See §0.
+> <https://github.com/RajeevKadariya/milkleger> (3 commits, nothing else staged). See §0. The
+> session-13 and session-14 files are **uncommitted** — the standing instruction is to commit only
+> when asked. Session 15 (multi-product deliveries) is also uncommitted.
 
 > Everything marked ✅ was confirmed by **running a command**. Anything not run is marked
 > 🟡 (written, unverified) or ❌ (not done). See `FRONTEND.md` for the deep frontend detail.
@@ -42,6 +45,11 @@ Backend root: `backend/` · Frontend root: `frontend/` · Docs: `docs/`
   (`{"name":"scripts","packages":{}}`) with **no `package.json`** beside it, created on 2026-10-16
   07:22. It is junk rather than project state, so it was left **untracked** instead of being put in
   history. Delete it if you agree; nothing depends on it.
+- **Uncommitted since session 13** (added on the user's request, not yet committed — the last
+  instruction was *"lets commit it to a private repo for now"*, so nothing is committed without
+  asking): `run.sh` (the one-command entry point), `README.md` (the user-facing front page),
+  `scripts/db.sh` + `scripts/db.py` (read-only database inspector), and a root `.gitignore` that
+  ignores `.run/` (API/Vite logs).
 - **Nothing was discarded or deleted** in any session. Files were only **added** (backend seed edit +
   entire `frontend/` + `docs/`).
   *Amended in session 11:* two files were **deleted because they became dead code**, with the
@@ -69,39 +77,44 @@ Backend root: `backend/` · Frontend root: `frontend/` · Docs: `docs/`
 FastAPI + SQLAlchemy 2.0 + Alembic backend covering collection → production → sales →
 cash, with exact-decimal accounting, concurrency-safe inventory, reversals, RBAC & audit.
 
-- `alembic upgrade head` on a fresh SQLite DB → applied `d21a164df39b (head)`. ✅
-- `pytest -o addopts="" -p no:cacheprovider` → **72 passed** (≈116 s). ✅ *(run before the
-  session-2 seed edit; re-run to reconfirm — the seed is not covered by tests.)*
-- `ruff check app tests` → **All checks passed!** ✅ *(pre-session-2)*
+- `alembic upgrade head` on a fresh SQLite DB → applied `4cd20d667592 (head)`. ✅
+- `pytest -q` → **104 passed** (session 15: 32 delivery tests + the existing 72). ✅
+- `ruff check app tests alembic` → **All checks passed!** ✅
 - `ruff format --check app tests` → **51 files would be reformatted, 24 already formatted**.
   🟡 cosmetic drift; `ruff format` never run.
 - Live smoke (health, login, dashboard, products, inventory, customers, farmers,
   `/reports/summary`) → all **HTTP 200**. ✅
-- OpenAPI: **65 paths / 86 operations**. ✅
+- OpenAPI: **65 paths / 86 operations**; the delivery endpoints are
+  `/daily-deliveries` (preview, list, confirm, detail, correct) and `/delivery-profiles`
+  (list, create, update, deactivate). ✅
 - Python **3.14.7**.
-- **Seed BUG-1 FIXED & VERIFIED this session** — see §3. Fresh DB now seeds
-  600 collections / 35 batches / 268 sales / 55 payments / 22 expenses.
+- **Seed BUG-1 FIXED & VERIFIED** — see §3. Fresh DB now seeds
+  600 collections / 35 batches / 268 sales / 55 payments / 22 expenses, plus **5 morning and
+  3 evening milk profiles + 3 curd/paneer profiles** (session 15).
+- Schema: **21 tables** (20 domain + `alembic_version`), revision `4cd20d667592`.
 
-Missing from the original spec (still): root `README.md`, `.env.example`,
-`docker-compose.yml`.
+Missing from the original spec (still): `.env.example` and `docker-compose.yml`. A root
+`README.md` was added in session 13.
 
 ---
 
-## 2. Frontend — FEATURE-COMPLETE; 15 real screens, 0 placeholders ✅
+## 2. Frontend — FEATURE-COMPLETE; 16 real screens, 0 placeholders ✅
 
 See **[`FRONTEND.md`](FRONTEND.md)** for the authoritative detail. Summary:
 
-- **Verified this session (12):** `npx tsc -b --force` → **0 errors**; `npm run lint` → **0 errors**
-  (15 warnings, none new); `npm run build` → succeeds, **no chunk-size warning** (**2484 modules**,
-  entry js **357.67 kB** / gzip 111.26 kB; **login first paint 496.24 kB** raw / ~157 kB gzip vs
-  **937.50 kB** / 263.00 kB in the old single bundle);
-  `npx vitest run` → **46 tests pass** (10 files); `npx playwright test` → **63/63 pass** in
-  Chromium against the live stack, now covering **all 15 screens**.
+- **Verified session 15:** `npx tsc -b` → **0 errors**; `npm run lint` → **0 errors**
+  (existing `set-state-in-effect` warnings, consistent with the rest of the codebase);
+  `npx vitest run` → **61 tests pass** (11 files); `npx playwright test` → **66/66**
+  pass in Chromium against the live stack, covering **all 16 screens**.
 - **Route-level code-splitting (session 12):** every screen is a `lazyPage(...)` chunk and the
   authenticated shell is deferred too, so `/login` no longer downloads the sidebar, command
   palette or quick-entry forms. `LoginPage` stays eager on purpose (it is the entry point).
-- **Real screens (15):** **Login**, **Dashboard** (6 KPIs, low stock, top debtors, recent sales),
+- **Real screens (16):** **Login**, **Dashboard** (6 KPIs, low stock, top debtors, recent sales),
   **Collections** (summary, `DataTable` with date/shift filters + search, reversal dialog),
+  **Deliveries** (session 14; multi-product session 15: date + shift selector, pre-filled
+  editable register for every standing product, per-row usual-vs-today comparison, skip/revert,
+  one-off extra products, unit-aware litres/kg/pieces totals and revenue summary, draft
+  persistence, confirm review, admin-only audited correction, manage-regulars dialog),
   **Production** (batch list with date/status/product filters, multi-input batch-create form
   with live cost/yield estimates, **slide-over batch detail**, complete + admin reverse),
   **Inventory** (valuation KPIs, stock table with category/low-stock/zero filters, **movement
@@ -136,7 +149,7 @@ See **[`FRONTEND.md`](FRONTEND.md)** for the authoritative detail. Summary:
 - **Still not built:** **no placeholder routes remain**, route-level code-splitting is **done**, and
   every screen now has Playwright coverage. The remaining gaps are polish only: a direct test for
   the `DataTable`/`ConfirmDialog` primitives, the cmdk props question (**FRONTEND-BUG-1**), and
-  backend hygiene (`ruff format`, `README.md`, `.env.example`, `docker-compose.yml`).
+  backend hygiene (`ruff format`, `.env.example`, `docker-compose.yml`).
 
 Requirement checklist (12 items from the brief): **#12 (design system)** done; **#11 (responsive)**
 still unverified in a real browser (only Chromium desktop is exercised); the rest are built/wired
@@ -711,6 +724,41 @@ SESSION 11 (Audit — the last placeholder; plus a shared date-range control):
                                                  reason "E2E cleanup") and 3 reversed ZZ-QA invoices
                                                  (one per suite run). A concurrent write by the user
                                                  (collection id 608, `Kavita Sharma`, 100 L) was left alone
+
+SESSION 14 (Daily Delivery Register):
+  pytest tests/test_deliveries.py            →  ✅ 22 passed (and 94 total; exit 0)
+  ruff check app tests alembic               →  ✅ All checks passed!
+  alembic upgrade head (scratch DB)          →  ✅ c08d01047fb5 (head); `alembic check` clean
+  npx tsc -b                                 →  ✅ 0 errors
+  npm run lint                               →  ✅ 0 errors (new set-state-in-effect warnings only)
+  npx vitest run                             →  ✅ 11 files, 55 tests passed (9 new)
+  npx playwright test                        →  ✅ 65/65 (2 new delivery specs; audit spec updated
+                                                 for the two new entity types)
+  live read-only register pass               →  ✅ 5 rows pre-filled 128 L / ₹15,360; 35→40 = 133 L;
+                                                 skip 8 L = 125 L; draft survived reload; review +
+                                                 management + set-usual dialogs opened, no writes
+  live confirm + correction (2026-10-22)     →  ✅ 129 L confirmed → admin 36→37 L with a reason →
+                                                 130 L / ₹15,600, `correction_count = 1`, read-only
+                                                 inputs, audit rows for `delivery.confirm` and
+                                                 `delivery.correct`
+
+SESSION 15 (multi-product deliveries):
+  pytest -q                                  →  ✅ 104 passed (32 in test_deliveries.py)
+  ruff check app tests alembic               →  ✅ All checks passed!
+  alembic upgrade head (scratch copy)        →  ✅ c08d01047fb5 → 4cd20d667592; `alembic check` clean;
+                                                 old profile/item rows backfilled with product_id
+  alembic downgrade c08d01047fb5             →  ✅ old unique constraints and columns restored
+                                                 (only fails, loudly, if data already has multiple
+                                                 products per customer/register)
+  npx tsc --noEmit                           →  ✅ 0 errors
+  npx vitest run                             →  ✅ 11 files, 61 tests passed (15 delivery-utils)
+  npx playwright test                        →  ✅ 66/66 (1 new read-only extra-product spec)
+  live DB migration                          →  ✅ backup `/tmp/opencode/dev.db.pre-multiproduct.bak`;
+                                                 4cd20d667592 applied; preview returns product
+                                                 fields + multiple rows per customer
+  live demo profiles (audited API calls)     →  ✅ Hotel Blue Lagoon curd 5 kg (morning), City Sweets
+                                                 paneer 2 kg (morning), Greenfield Hostel curd 4 kg
+                                                 (evening); no register confirmed
 ```
 
 ---
@@ -892,6 +940,31 @@ never display that state. Added the **Show reversed** filter, mirroring Expenses
 **`backend/.gitignore` created** ✅ — the repo now excludes the 1.7 MB live `dev.db`, `__pycache__`
 and `.env`, so a `git add .` is safe (**255 files, no DB/bytecode**). ✅
 
+**Done session 13:** `run.sh` (one-command stack, dependency-aware, reuses a running pair) ✅ ·
+`scripts/db.sh` + `scripts/db.py` (read-only-by-default SQLite inspector, because `sqlite3` is not
+installed) ✅ · root `README.md` ✅ · `RUNNING.md` rewritten around the one-command start ✅.
+
+**Done session 14 — Daily Delivery Register** (`/deliveries`, the 16th screen):
+date + morning/evening selector; **pre-filled editable quantities** for every active regular
+customer; per-row usual-vs-today comparison with a "changed" flag; **skip / restore**; search and
+"only changes"; live litres + expected revenue; **draft in localStorage** keyed by date+shift;
+review-then-confirm as one transactional batch (**unique date+shift → 409**); confirmed registers are
+**read-only** and can only be changed by an **admin correction with a mandatory reason** (in place,
+audited, price snapshot kept); separate **manage-regulars** dialog for permanent profile changes and
+a per-row **set-as-usual** action. Backend: 3 tables + migration `c08d01047fb5`, 22 new tests
+(94 total). Frontend: 9 new unit tests (55 total) + 2 read-only E2E specs (65 total). Full detail
+in §8. ✅
+
+**Extended session 15 — multiple products per regular:** a customer can now have **several
+standing products on the same shift** (e.g. 2 L milk + 1 kg curd + 0.5 kg paneer), and the register
+can carry **one-off extra products** without touching the saved usual order. Profiles are unique on
+`(customer_id, product_id, shift)`; items snapshot `product_id` and are unique on
+`(register_id, customer_id, product_id)`. Totals are shown **per unit** (litres, kilograms, pieces)
+because adding them together is meaningless; revenue remains one sum. The Add-product dialog only
+offers products not already on that customer's register, and extras can be removed but never
+skipped. Migration `4cd20d667592` backfills old items from their profile. Backend **104 tests**,
+vitest **61**, Playwright **66/66**. ✅
+
 **Next (all optional polish — no user-facing gap):**
 1. **Component tests** for the two shared primitives with no direct test: `DataTable` and
    `ConfirmDialog`.
@@ -905,7 +978,7 @@ and `.env`, so a `git add .` is safe (**255 files, no DB/bytecode**). ✅
    under the 500 kB warning threshold, so this is now a nicety, not a fix); `React.lazy` the
    command palette + quick-entry host behind on-demand mount.
 5. (Backend hygiene, independent) re-run `pytest`; optionally `ruff format app tests`;
-   add root `README.md` / `.env.example` / `docker-compose.yml`.
+   add `.env.example` / `docker-compose.yml` (the root `README.md` exists since session 13).
 6. Cleanup note: the Directory / Expenses / Users / Audit / **Collections** / **Sales** E2E specs
    create clearly-labelled `ZZ-QA …` records (or uniquely-valued probes) and
    soft-deactivate/reverse/restore them at the end (the API never hard-deletes). A few
@@ -913,7 +986,15 @@ and `.env`, so a `git add .` is safe (**255 files, no DB/bytecode**). ✅
    remain in `dev.db`; the customers' small opening balances still count toward receivables.
    `python -m app.seed --reset` restores pristine demo data. Note also the **pre-existing
    demo-product renames** documented in §3 — not caused by this work, and intentionally left in
-   place.
+   place. Session 14 also left **one confirmed demo register** for 2026-10-22 (`130 L`, one
+   correction). Session 15 added **three audited multi-product demo profiles** (Hotel Blue Lagoon
+   curd, City Sweets paneer, Greenfield Hostel evening curd), for **12 saved delivery profiles** in
+   the live DB; no new register was confirmed.
+7. **Delivery → money/stock posting (design decision, not a bug):** confirming a register records
+   the operational delivery and expected revenue but does **not** create invoices/receivables or
+   move product stock. If that is wanted, the natural next step is to post a per-customer invoice
+   (or a single day-summary invoice) and an inventory `out` movement in the same transaction, with
+   the existing reversal rules — see §8.
 
 Full ordered list: `FRONTEND.md §9`.
 
@@ -931,5 +1012,139 @@ cd frontend && npm run dev    # http://localhost:5173  (proxies /api → :8010)
 ```
 Login: `admin@milkleger.app` / `Admin@12345` (admin) · `staff@milkleger.app` / `Staff@12345`.
 `DATABASE_URL` **must** be exported — without it the app tries PostgreSQL on `localhost:5432` and
-crashes. Tests: `cd frontend && npm run test` (vitest, 46) · `npm run e2e` (Playwright, 63 — needs
+crashes. Tests: `cd frontend && npm run test` (vitest, 61) · `npm run e2e` (Playwright, 66 — needs
 the live stack) · `npm run lint` · `npm run build`.
+
+---
+
+## 8. Daily Delivery Register (session 14; multi-product session 15)
+
+**Route:** `/deliveries` (sidebar **Operations → Deliveries**, `Truck` icon). Lazy-loaded like every
+other screen.
+
+### What the screen does
+
+1. Pick a **date** (defaults to today, future dates not selectable) and a **shift**
+   (morning/evening, defaults from the clock, switchable).
+2. The page previews the register: **one row per active standing product** for that shift, with the
+   customer, product name and **unit** (L / kg / pc), saved **usual quantity**, today's editable
+   quantity, price per unit, line amount and status. A customer receiving milk and curd therefore
+   has two rows.
+3. Edit a quantity in place (decimals like `0.5`, `1.5`; keyboard-first: Tab/Enter, focus stays in
+   the table). A changed row gets an amber **Changed** flag and the footer shows
+   **N changed**; temporary edits are never written to the profile.
+4. **Skip** marks one standing product **Not delivered** (quantity 0, amount ₹0, status `Skipped`);
+   **Restore** brings the usual quantity back. The customer's other products are unaffected.
+5. **Add product** opens a one-off product picker: choose any active non-walk-in customer on the
+   register and a sellable product they do not already have, enter a quantity, and the page inserts
+   an **extra** row. It has no usual quantity and is **removed**, never skipped. It does not touch
+   the customer's saved profile. The API only allows this for a customer with at least one active
+   standing product on that shift, so the register cannot become a general sales channel.
+6. Toolbar: **search** by customer or product, **Only changes** (changed, skipped or extra rows),
+   **Manage regulars** (permanent profiles), and a **today** shortcut.
+7. Live summary: distinct customers, items delivered, **quantity per unit** (litres, kilograms and
+   pieces are never added together), expected revenue, and exception counts. Confirm is blocked
+   with a precise message if any line is invalid.
+8. **Confirm register** opens a review dialog (per-unit totals, exceptions including extras,
+   optional note). Confirming writes the register + items in one transaction and clears the draft.
+   The page then shows a **confirmed banner** (who/when), disables the quantity inputs, and swaps
+   the footer for **Correct register** (admins) or an explanatory note (staff).
+9. **Admin correction** enters edit mode with a **mandatory reason**; saving updates the register in
+   place, bumps `correction_count`, records before/after in the audit trail, and keeps each
+   original price snapshot. A correction can add a new extra, change a saved extra, or remove an
+   extra/product line by omitting it; there is no delete/reverse.
+10. **Manage regulars** lists active profiles (`Customer · shift · product · usual qty · price`);
+    a customer can have several products in the same shift. Add one, change a usual quantity, or
+    remove that product from daily deliveries (soft deactivation, audited). **Set as usual** on a
+    row is the explicit shortcut for a permanent change and pre-fills today's quantity as a
+    convenience.
+
+### Data model
+
+`backend/app/models/delivery.py` (migration `4cd20d667592`, down `c08d01047fb5` →
+`d21a164df39b`):
+
+| Table | Key columns | Constraints |
+|---|---|---|
+| `customer_delivery_profiles` | `customer_id`, `product_id`, `shift`, `default_quantity NUMERIC(14,3)`, `is_active` | **unique (customer_id, product_id, shift)**; FKs; `is_active` = soft removal, history kept |
+| `delivery_registers` | `register_date`, `shift`, `status`, totals, `note`, `confirmed_by/at`, `correction_count` | **unique (register_date, shift)** → a second confirm is a 409 |
+| `delivery_items` | `register_id`, `customer_id`, `product_id` (nullable for legacy only), `profile_id` (nullable = one-off extra), `usual_quantity`, `quantity`, `unit_price NUMERIC(18,2)`, `line_total`, `is_skipped` | **unique (register_id, customer_id, product_id)**; FKs; product/price snapshots keep history stable |
+
+The migration **backfills `delivery_items.product_id`** from the item's profile for existing rows,
+then adds the product FK/index and swaps both unique keys. `alembic check` is clean, and the
+downgrade restores the old keys/column (it fails loudly rather than silently if the data already
+has several products for one customer/register).
+
+Audit actions: `delivery.confirm`, `delivery.correct`, `delivery_profile.create/update/deactivate`;
+entity types `delivery_register`, `customer_delivery_profile`.
+
+### API
+
+| Method | Path | Who | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/daily-deliveries/preview?delivery_date=&shift=` | any signed-in | rows (one per standing product) + any `saved_register` for that date/shift |
+| POST | `/api/v1/daily-deliveries` | staff/admin | confirm one register (201; 409 if date+shift exists; future date rejected) |
+| GET | `/api/v1/daily-deliveries?delivery_date=&shift=` | any | list confirmed registers (paged) |
+| GET | `/api/v1/daily-deliveries/{id}` | any | one register with items |
+| PATCH | `/api/v1/daily-deliveries/{id}` | **admin** | audited correction (reason required; can change date/shift/items; price snapshot kept) |
+| GET | `/api/v1/delivery-profiles?include_inactive=` | any | saved usual quantities, one per product |
+| POST/PATCH/DELETE | `/api/v1/delivery-profiles[/{id}]` | staff/admin | add / change / soft-remove a standing product |
+
+Item payloads accept `profile_id` and/or `product_id` (extras send only `product_id`). Preview rows
+and register items expose `product_id`, `product_name`, `product_unit` and `profile_id`; registers
+also expose `customer_count` and `totals_by_unit`. For backward compatibility an item with neither
+id resolves through the customer's single active profile on that shift, and returns a 422 asking for
+a product when the customer has several.
+
+### Rules worth knowing
+
+- **Prefill only active profiles.** Inactive customers and profiles (including a customer that is
+  no longer on daily delivery) are excluded; the query is shift-scoped. A customer can legitimately
+  appear multiple times (once per product); summaries count distinct customers and separate items.
+- **Standing products vs extras.** A profile is the usual order and lives in
+  `customer_delivery_profiles`; an extra is just a `delivery_items` row with `profile_id = NULL`
+  and a `product_id`. Extras require at least one active profile for that customer+shift and
+  cannot be skipped (remove them from the register instead).
+- **Temporary ≠ permanent.** The page only ever writes a profile through *Set as usual*,
+  *Manage regulars*, or the API; register edits/extras live in `localStorage`
+  (`milkleger.delivery-draft.v2.<date>.<shift>`) until confirm/discard. The `v2` key reflects the
+  line-key change; an old `v1` draft is ignored rather than applied to the wrong product.
+- **Totals are unit-aware.** Litres, kilograms and pieces are summed separately
+  (`totals_by_unit`); revenue is the single sum of each line's quantity × price snapshot.
+- **Removal is reversible, per product.** `DELETE /delivery-profiles/{id}` soft-deactivates one
+  standing product; adding the same customer+product+shift again reactivates the saved row (same
+  id, new quantity) and audits the previous quantity. Other products are untouched.
+- **Duplicates are impossible at the DB level**, not just in the service:
+  `(customer, product, shift)` for profiles and `(register, customer, product)` for items.
+- **Corrections are additive.** A register keeps its id and each original price snapshot; the audit
+  entry stores a before/after diff keyed by customer+product and the reason. Existing lines are
+  matched by `profile_id`, then `(customer_id, product_id)`; a legacy payload without either works
+  only when that customer has a single line. Staff get a 403 with a readable message.
+- **No future deliveries** — confirm and correction reject dates after today.
+
+### Verification
+
+- `backend/tests/test_deliveries.py` — **32 tests** covering prefill, exclusions, decimals, temp vs
+  permanent change, skip/restore, multi-product prefill/confirm, per-unit totals, one-off extras
+  (including the "must be a regular" and "cannot skip" rules), duplicate product lines, profile
+  uniqueness/update collisions, adding/removing extras in a correction, future dates, staff 403,
+  mandatory reason, snapshot retention and audit rows. Full suite **104 pass**.
+- `frontend/src/features/deliveries/delivery-utils.test.ts` — **15 tests** for per-unit totals,
+  multi-product line keys, extras, diffs, validation, decimals and v2 drafts. Vitest **61 pass**.
+- `frontend/e2e/deliveries.spec.ts` — **3 read-only specs** on a fixed 2020 date (edit → changed →
+  only-changes, skip, draft survives reload, discard; add/discover an extra product without
+  writing; dialogs open without writing). Playwright **66/66**.
+- Live migration on 2026-10-23: backed up `dev.db`, applied `4cd20d667592`, verified the preview
+  returns multiple rows per customer with product/unit fields, and created three audited demo
+  profiles (curd/paneer) through the API. The prior 2026-10-22 register was left intact.
+- Manual write flow on 2026-10-22 (session 14): confirm 129 L, admin correction 36 → 37 L with a
+  reason, **130 L / ₹15,600**, `correction_count = 1`. The register is left in the live DB as sample
+  history.
+
+### Deliberate boundary
+
+Confirming **does not** create invoices/receivables or decrement stock, even for curd/paneer. It
+records the operational delivery and expected revenue using a price snapshot per product, leaving
+money and stock in their existing, already-audited flows. This keeps the register safe to use
+alongside the current sales process; posting invoices/stock movements from it would be a separate
+feature (see §7 item 7).

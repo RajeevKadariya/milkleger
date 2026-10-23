@@ -64,7 +64,7 @@ test.describe('Audit log (administrator)', () => {
         .locator('tbody tr td:nth-child(3)')
         .filter({
           hasNotText:
-            /^(User|Sale|Payment|Customer|Product|Expense|Farmer|Milk collection|Production batch|Setting|Farmer payment)\b/,
+            /^(User|Sale|Payment|Customer|Product|Expense|Farmer|Milk collection|Production batch|Delivery register|Delivery profile|Setting|Farmer payment)\b/,
         }),
     ).toHaveCount(0)
   })

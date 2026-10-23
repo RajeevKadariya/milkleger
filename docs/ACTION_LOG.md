@@ -943,3 +943,172 @@ entries. **Left untouched (flag):** the pre-existing demo-product renames in `ba
 `DataTable`/`ConfirmDialog`; the long-standing **FRONTEND-BUG-1** (cmdk `Command.Dialog` props);
 **responsive verification** (checklist #11 — only desktop Chromium is exercised); `manualChunks`
 (now a caching nicety); backend hygiene (`ruff format`, README, `.env.example`, docker-compose).
+
+---
+
+## Session 13 — 2026-10-23
+
+**Request:** *"write a shell script to runs the project if any packages are missing it downloads
+it, initializes database and frontend and basically runs the program as intended. also where are
+the database entries stored, is it possible to access them from outside the program, I'm not too
+familiar with databases."*
+
+| # | Time | What | Result |
+|---|---|---|---|
+| 427 | 12:52 | Re-read `scripts/reinit.sh`, `requirements*.txt`, `package.json`, `vite.config.ts`, and checked the machine (`python3`, `node`, `npm`, `curl`, **`sqlite3` absent**) | 📋 reinit already installs + migrates + seeds + runs, but it reinstalls unconditionally, has no guidance for missing *system* tools, and is flag-heavy |
+| 428 | 12:55 | Confirmed the stack was **down** (ports 8010/5173 free) and the database intact: 18 tables, 5,629 rows, revision `d21a164df39b`, 1.7 MB | unchanged |
+| 429 | 13:02 | **Created `run.sh`** — the user-facing one-command entry point | syntax-checked, `--help` verified |
+| 430 | 13:04 | Verified the "install only what is missing" logic: requirements/lock hashes recorded in `.venv/.milkleger-requirements` + `node_modules/.milkleger-lock`; second run reported *"Python packages already installed" / "Node packages already installed"* | ✅ idempotent |
+| 431 | 13:05 | Tested the **fresh-database** path against a **throwaway** DB (`DATABASE_URL=sqlite:////tmp/opencode/ml-fresh.db ./run.sh --fresh --yes --no-run`) — **the real `backend/dev.db` was never touched** | ✅ 18 tables, 2 users, 600 collections, revision `d21a164df39b` |
+| 432 | 13:06 | Full run: API on `:8010`, Vite on `:5173` | ✅ `/health` 200, `GET /` 200 |
+| 433 | 13:07 | Probed the app **through the Vite proxy** — `POST /api/v1/auth/login` → 200, `GET /api/v1/dashboard` → 200 | ✅ end-to-end |
+| 434 | 13:08 | Simulated **Ctrl+C** (SIGINT to the script's process group) and checked for orphans | ✅ no `uvicorn`/`vite` left, both ports free |
+| 435 | 13:10 | **Found + fixed:** the "already running" check missed Vite because it binds **`::1`**, not `127.0.0.1` — the check now probes IPv4 **and** IPv6 and the web probe uses `localhost` | fixed, re-verified |
+| 436 | 13:11 | **Found + fixed:** the "MilkLedger is running" banner was never printed on the normal path (only in the reuse branches) | fixed, verified in the log |
+| 437 | 13:12 | Re-ran a second `./run.sh` while the stack was up | ✅ *"both servers were already running — nothing to do"*, both URLs printed, no port fight |
+| 438 | 13:14 | **Created `scripts/db.sh` + `scripts/db.py`** — read-only-by-default SQLite inspector using Python's stdlib, because **`sqlite3` is not installed** here | `tables`, one-shot SQL, `--schema`, `-i`, `--write`, `--limit`, `--file` all verified |
+| 439 | 13:15 | **Found + fixed in `db.py`:** `--write` printed "1 row(s) affected" but changes were rolled back — the connection was never committed | fixed, verified on the throwaway DB (then restored it) |
+| 440 | 13:16 | Verified the read-only guard refuses `update …` with a `--write` hint, and that the **real** `dev.db` was unmodified (`users` id 1 still `is_active=1`) | ✅ |
+| 441 | 13:18 | `docs/RUNNING.md`: rewrote **Quick start** around `./run.sh` (keeping `reinit.sh` as the maintenance script), added **§5 "Looking inside the database"** (file layout, WAL caveats, three access methods, five verified queries, hand-edit warnings), renumbered §5→§6/§6→§7/§7→§8, added 3 troubleshooting rows | updated |
+| 442 | 13:20 | `docs/PROGRESS.md`: header (session 13, stack **not** running, new entry point), §0 (uncommitted additions) | updated |
+| 443 | 13:21 | Added root `.gitignore` (`.run/` — the API/Vite logs written by `run.sh`) | created |
+
+### Conclusion (session 13)
+
+`./run.sh` is now the single entry point: it verifies the machine, creates the venv, installs Python
+and npm packages **only when a hash of the requirements/lock changed or an import/`node_modules/.bin/vite`
+is missing**, migrates, seeds **only an empty database**, then serves the API and the web app and
+shuts both down on Ctrl+C. It is idempotent and non-destructive (`--fresh` asks first), and it
+reuses an already-running stack rather than fighting over ports.
+
+The database question has a short answer: **it is one file — `backend/dev.db`** (plus `-wal`/`-shm`
+sidecars while the app runs). It is a standard SQLite database, so it can be opened by any SQLite
+tool; because `sqlite3` is not installed here, `scripts/db.sh` was added so it can be inspected
+today with nothing extra installed. It is read-only unless `--write` is passed, and it is
+deliberately **not** the recommended way to change business data (the API enforces stock, balances,
+reversals and audit — raw SQL skips all of it).
+
+Nothing user-owned was modified: `backend/dev.db` was only read (verified) and the fresh-database
+path was exercised on `/tmp/opencode/ml-fresh.db`. The new files are **uncommitted** — the standing
+instruction is to commit only when asked.
+
+### Session 13 (continued) — the front page
+
+| # | Time | What | Result |
+|---|---|---|---|
+| 444 | 13:24 | Checked for a user-facing README — only `frontend/README.md` existed (untouched Vite boilerplate); `docs/RUNNING.md` held the instructions but is the internal runbook | gap confirmed |
+| 445 | 13:26 | **Created root `README.md`** — what it is, quick start (`./run.sh`), credentials, requirements, the 15 screens, database access, env vars, project layout, dev commands, docs index, honest limitations | written |
+| 446 | 13:27 | **Verified every factual claim before publishing it.** Two claims were wrong and were corrected: there is **no global `Ctrl-N`** and **no `?` shortcut list** — the only global hotkey is `Ctrl/⌘+K` for the command palette; and theme/density live behind the **gear icon** in the top bar, not an "account menu" | corrected |
+| 447 | 13:28 | Updated the docs that said a README did not exist: `RUNNING.md` §8, `PROGRESS.md` (spec-gap list, §2 gaps, §7 next steps), `PLAN.md` (ops line + step 10 now 🟡 partial) | updated |
+
+**Not done, on purpose:** `frontend/README.md` is still the generated "React + TypeScript + Vite"
+template. It is accurate boilerplate for that folder rather than project documentation; replacing
+it was outside the request.
+
+## Session 14 — Daily Delivery Register
+
+The brief: every regular customer has a usual milk quantity. Opening a date and shift should
+pre-fill those quantities so the round can be checked and edited in seconds, then confirmed as one
+auditable batch. Temporary changes must never rewrite the saved usual quantity; changing the usual
+quantity is a separate, explicit action. Confirmed registers are never silently overwritten or
+deleted.
+
+| # | Time | What | Result |
+|---|---|---|---|
+| 448 | 13:40 | Read the sales/collections/audit patterns and the existing models before writing anything. Chose a **new register domain** instead of overloading `sales`: the register records what was delivered (quantity + price snapshot), while invoices, receivables and stock stay in their existing flows | decision recorded below |
+| 449 | 13:42 | Added `customer_delivery_profiles`, `delivery_registers`, `delivery_items` (`backend/app/models/delivery.py`). Constraints: one profile per **customer+shift**, one register per **date+shift**, `usual_quantity`/`unit_price` snapshotted per item | models + relationships |
+| 450 | 13:46 | Pydantic contracts (`schemas/delivery.py`). The preview's saved register is named `saved_register` — `register` collides with `ABCMeta.register` and Pydantic rejected it | compile-safe |
+| 451 | 13:52 | Service (`services/delivery.py`): pre-fill from active profiles, per-item diff, transactional confirm, admin-only correction (mandatory reason, in-place, keeps the price snapshot), profile CRUD, audit entries | business rules centralised |
+| 452 | 14:02 | Endpoints: `GET /daily-deliveries/preview`, `POST /daily-deliveries`, `GET /daily-deliveries`, `GET/PATCH /daily-deliveries/{id}`, and `GET/POST/PATCH/DELETE /delivery-profiles`. Confirm is staff-allowed; **correction and profile management are explicit role checks** (correction admin-only) | router registered |
+| 453 | 14:08 | Alembic revision `c08d01047fb5` (`down_revision = d21a164df39b`). Applied to a scratch DB, then `alembic check` reported no pending operations | migration clean |
+| 454 | 14:12 | `backend/tests/test_deliveries.py`: **21 tests** — pre-fill, inactive/no-longer-regular exclusion, decimal quantities, temporary vs permanent change, skip/restore, totals, duplicate `(date, shift)` → **409**, future dates, staff 403 on correction, mandatory reason, audit trail, price snapshot retention | **93 backend tests pass**; ruff clean |
+| 455 | 14:16 | Seed: **5 morning** profiles (20/35/15/8/50 L) plus **3 evening** profiles (10/5/20 L) so both shifts have realistic demo data; reset order now clears the three new tables | fresh seed verified |
+| 456 | 14:18 | Backed up live `backend/dev.db` (+ WAL) to `/tmp/opencode/dev.db.pre-delivery.bak`, applied the migration, back-filled the 8 profiles for the seeded customers. Live preview returned real prices from the live DB (`MILK-FC` ₹120, not the fresh-seed ₹62) | live DB migrated |
+| 457 | 14:22 | Frontend contracts: types, `deliveriesApi`, query keys, hooks and mutations (`lib/api/types.ts`, `resources.ts`, `queries.ts`). Decimals arrive as JSON strings and go through `toNumber()` | typechecked |
+| 458 | 14:28 | Pure logic in `features/deliveries/delivery-utils.ts` + **9 vitest tests**: decimal parsing/formatting, pre-fill merge, draft serialisation keyed by date+shift, totals, changed/skipped counts, validation, payload building | **55 vitest tests pass** |
+| 459 | 14:34 | Built the register page and three dialogs: confirmation review, set-as-usual, manage regulars. Search, only-changes, skip/restore, keyboard entry, empty/loading/error/confirmed states, live litres + revenue | page written |
+| 460 | 14:38 | Wired the lazy route `/deliveries`, the sidebar item (Operations → Truck) and the route label | navigable |
+| 461 | 14:39 | `tsc -b` caught one unused type import; removed. Typecheck/lint/tests clean afterwards | 0 errors |
+| 462 | 14:42 | **Live read-only UI pass** on the running stack: 5 rows pre-filled = **128 L / ₹15,360**; 35 → 40 = **133 L** and one "changed"; skip 8 L = **125 L**, "Skipped" + "Not delivered"; reload restored the draft; management, set-as-usual and confirmation-review dialogs all opened without writing | ✅ |
+| 463 | 14:45 | **Found + fixed:** the manage-regulars "Add" button was clipped at the dialog edge, and the subtitle counted profiles as customers ("8 active customers" for 5 customers). Now a 12-column form and "5 active customers · 8 shift arrangements" | fixed, screenshot re-checked |
+| 464 | 14:47 | **Full write flow on 2026-10-22** (yesterday, so today's register stayed free): confirm 129 L, verify read-only inputs, then admin correction 36 → 37 L with a reason. Totals became **130 L / ₹15,600**, banner showed **corrected 1×** with the reason | ✅ one demo register kept |
+| 465 | 14:51 | The audit screen showed the new events with raw codes. Added labels for `delivery.confirm`, `delivery.correct` and the three profile actions, plus the two new entity types, and extended the audit spec's known-label regex | audit spec green |
+| 466 | 14:53 | Added a permanent **read-only** `e2e/deliveries.spec.ts` (fixed 2020 date so it can never collide with a real register): edit/skip/draft-restore/discard, management + review dialogs, **never confirms**. Removed the temporary verification specs | **65/65 Playwright** |
+| 467 | 15:10 | **Found + fixed:** removing a regular made the customer impossible to re-add — the soft-deactivated row kept the `(customer, shift)` unique key, while the dialog only lists active rows, so "Add" returned a confusing 409. `POST /delivery-profiles` now **reactivates the saved row** (same id, new product/quantity) and audits `reactivated` + the previous quantity; test added | ✅ **94 backend tests** (22 delivery) |
+
+**Design decisions, written down:**
+
+- **Register ≠ invoice.** Confirming records actual quantities and the price at that moment, and
+  computes expected revenue. It deliberately **does not** create customer invoices/receivables or
+  move product stock — those flows already have their own rules, reversals and audit. The register
+  is the operational record; posting money/stock from it is a separate, larger change.
+- **Snapshot semantics.** Items copy `usual_quantity` and `unit_price` when the register is
+  confirmed. Editing a usual quantity later never rewrites history; a correction keeps the original
+  price snapshot.
+- **No delete, no overwrite.** A confirmed register is corrected in place by an admin, with a
+  mandatory reason and an audit entry; the register id survives. `(register_date, shift)` is
+  unique at the database level, so a double confirm is a **409**, not a duplicate.
+- **Nothing persists before confirmation.** Edits live in `localStorage` under
+  `milkleger.delivery-draft.<date>.<shift>` and are discarded on confirm or on demand.
+- **Shift-scoped.** Morning and evening have independent registers and independent usual
+  quantities; a customer can have one of each.
+
+**Verification:** pytest 94/94 (22 new), vitest 55/55 (9 new), Playwright 65/65 (2 new, plus the
+audit spec updated), `tsc -b` 0 errors, `oxlint` 0 errors, `ruff check` clean, `alembic check` clean.
+
+**Not done, on purpose:** no Playwright spec confirms a register (the workspace's real registers are
+stateful and a rerun would collide); confirmation/correction are covered by the 21 backend tests and
+were exercised once by hand on 2026-10-22. No invoice/stock posting (see above).
+
+## Session 15 — Multi-product deliveries (one-off curd / paneer)
+
+The brief: *"the regulars sometimes order products other than milk like curd or paneer etc can you
+make it so that there is an option to add other products to the deliveries."* The existing register
+assumed exactly one product (milk) per customer per shift. This session makes the row identity
+**customer + product** while keeping the same screen, register, confirm and correction flows.
+
+| # | Time | What | Result |
+|---|---|---|---|
+| 468 | 15:22 | Read the delivery model, schemas, service, endpoints, frontend page/utils/dialogs and the 22 existing tests before changing behaviour | baseline understood |
+| 469 | 15:26 | Model: profile unique key is now `(customer_id, product_id, shift)`; `DeliveryItem` gains nullable `product_id` + relationship and its unique key is `(register_id, customer_id, product_id)`. Docstrings updated | models compile |
+| 470 | 15:30 | Schemas: item input accepts `profile_id`/`product_id`; item output exposes product/profile; register output adds `customer_count` and `totals_by_unit`; preview rows add product id/name/unit | contracts extended |
+| 471 | 15:36 | Service: one resolver for profile vs one-off lines, duplicate `(customer, product)` checks, extras require an active regular on that shift, extras cannot be skipped, confirm/correct snapshot the product, correction matches by profile then `(customer, product)` (legacy no-product payloads still work only when unambiguous) | business rules centralised |
+| 472 | 15:44 | Migration `4cd20d667592` (down `c08d01047fb5`): swaps the profile unique key, adds/backfills `delivery_items.product_id`, adds the product FK/index, swaps the item unique key. Tested on a **copy of the live DB**: `alembic check` clean, check constraints preserved, downgrade and re-upgrade both succeed | migration verified |
+| 473 | 15:48 | Endpoints: serializers include product fields; registers compute `customer_count` and sorted `totals_by_unit`; profile list orders by customer/shift/product; deactivation message/audit names the product | API matches contract |
+| 474 | 15:52 | Backend tests: +10 cases (multi-product preview, per-unit totals, one-off extras, extra requires a regular, extra cannot be skipped, duplicate product line, second profile in the same shift, update collision, add/remove an extra in a correction, non-sellable profile rejection) → **32 delivery tests / 104 total**; ruff clean | ✅ |
+| 475 | 15:56 | Seed: three extra standing products (Hotel Blue Lagoon curd 5 kg, City Sweets paneer 2 kg, Greenfield Hostel evening curd 4 kg) alongside the 8 milk profiles | fresh seed shows multi-product data |
+| 476 | 16:00 | Frontend contracts: product/profile fields, unit totals, extra input fields | typechecked |
+| 477 | 16:04 | `delivery-utils.ts` rewritten around **line keys** (`p<profile>` or `x<customer>:<product>`), extra rows, per-unit summaries, unit-aware validation and a **v2** draft key; 15 unit tests | ✅ **61 vitest** |
+| 478 | 16:05 | Register page: product/unit columns, extra badges, remove-extra action, Add-product button/dialog, per-unit stat/footer, extras in confirm/correct payloads, saved-extra removal in correction mode, draft bar for new unsaved changes too | page updated |
+| 479 | 16:08 | Dialogs: new `add-product-dialog.tsx`; confirm review shows per-unit totals and flags extra lines; set-usual names the product/unit; manage-regulars allows several products per customer+shift and filters already-used products | all controls wired |
+| 480 | 16:10 | Types/lint/test sweep: `tsc --noEmit` 0 errors, vitest 61/61; fixed an e2e selector assumption by exposing a draft-discard bar for new edits | green |
+| 481 | 16:14 | E2E: added a **read-only** add-extra spec (choose customer, auto-safe product, quantity, extra row, discard) → **66/66 Playwright** across the full suite | ✅ |
+| 482 | 16:20 | Live DB: backed up to `/tmp/opencode/dev.db.pre-multiproduct.bak`, applied `4cd20d667592`, verified the preview returns multiple rows per customer with units, then created the three demo profiles through the audited API. **No live register was confirmed or changed** | ✅ |
+| 483 | 16:30 | Docs: `README.md`, `docs/PROGRESS.md` (session 15 log, model/API/rules/verification, §8 rewrite), `docs/FRONTEND.md` (files, tests, E2E), `docs/PLAN.md` (revision/counts) | updated |
+| 484 | 16:35 | Final verification: backend **104 passed**, ruff clean, vitest **61**, Playwright **66/66**, live preview at `2026-10-23` morning includes milk + curd/paneer for the same customers | ✅ |
+
+**Design decisions, written down:**
+
+- **A line is customer + product, not customer.** The same customer legitimately appears several
+  times in one register. Totals therefore group by unit (`liter`, `kilogram`, `piece`) — adding
+  litres to kilograms would be meaningless — while revenue remains one sum.
+- **Standing vs one-off.** A standing product is a profile and pre-fills every register. A one-off
+  extra is an item with `profile_id = NULL`; it is a draft/register line only and never changes the
+  profile. Extras are removed, not skipped. The API requires the customer to have at least one
+  active profile on that shift, so the register cannot be used as a general sales channel.
+- **Backward compatibility.** An item with neither `profile_id` nor `product_id` still resolves when
+  the customer has exactly one active profile; with several it returns a 422 asking for the product.
+  Existing registers backfill `product_id` from their profile.
+- **Draft identity changed.** Drafts are now `milkleger.delivery-draft.v2.<date>.<shift>`; an old
+  v1 draft is ignored rather than applied to the wrong product. The draft bar also appears for new
+  unsaved edits, not only restored drafts, so "Discard draft" is always available.
+- **No new money/stock posting.** Curd/paneer deliveries are still operational register lines; no
+  invoice/receivable or stock movement is created (unchanged boundary).
+
+**Verification:** pytest 104/104 (32 delivery), vitest 61/61 (15 delivery-utils), Playwright 66/66
+(3 delivery specs), `tsc --noEmit` 0 errors, `oxlint` 0 errors (existing set-state warnings only),
+`ruff check` clean, `alembic check` clean, live migration + preview verified.
+
+**Not done, on purpose:** nothing committed or pushed (standing instruction: ask first);
+`scripts/package-lock.json` still left untouched pending approval; no live register was confirmed
+this session.

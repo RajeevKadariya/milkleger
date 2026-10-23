@@ -8,26 +8,52 @@ Verified guide. Numbers/versions below were confirmed on this machine
 > Payments, Expenses, Reports, Settings, Users, Audit, Products, Customers and Farmers. There are
 > **no placeholder routes left**, route-level **code-splitting is in place** (the chunk-size warning
 > is gone) and **every screen has Playwright coverage** (**63/63**). The remaining items are
-> *optional polish* — see §7.
+> *optional polish* — see §8.
 
 ---
 
 ## Quick start (one command)
 
-`scripts/reinit.sh` performs all of §1–§2 for you: it creates the virtualenv, installs both
-dependency sets, applies the Alembic schema, seeds demo data **only when the database is empty**,
-then starts the API and the Vite dev server together.
-
 ```bash
-scripts/reinit.sh                   # set up (idempotent) and run both servers
-scripts/reinit.sh --fresh           # ⚠ DESTRUCTIVE: delete backend/dev.db, recreate + reseed, then run
-scripts/reinit.sh --no-run          # set everything up but start nothing
-scripts/reinit.sh --backend-only     # or --frontend-only
-scripts/reinit.sh --no-install       # skip pip/npm install (deps already present)
-scripts/reinit.sh --help
+./run.sh
 ```
 
-Press **Ctrl-C** to stop — the background API is shut down automatically too.
+That is the whole thing. It checks this machine, creates `backend/.venv` if it is missing, installs
+the Python and npm packages **only when something is actually missing or has changed**, applies the
+Alembic schema, loads demo data **only into an empty database**, then starts the API (`:8010`) and
+the Vite dev server (`:5173`) and prints the URLs and the login.
+
+```bash
+./run.sh                  # install anything missing, prepare the DB, run both servers
+./run.sh --fresh          # ⚠ DESTRUCTIVE: delete backend/dev.db, recreate + reseed, then run
+./run.sh --no-run         # install + prepare only (start nothing)
+./run.sh --force-install  # reinstall the Python and npm packages anyway
+./run.sh --open           # open the web app in a browser once it is up
+./run.sh --yes            # skip the --fresh confirmation prompt (unattended use)
+./run.sh --help
+```
+
+Press **Ctrl-C** to stop. The API is shut down with it (it runs in its own process group, so no
+orphan `uvicorn` is left behind). Running `./run.sh` again while the stack is up just reports the
+URLs instead of fighting over the ports.
+
+It is **idempotent** and **non-destructive**: a populated database is never reseeded, and nothing is
+deleted unless you pass `--fresh` (which asks before deleting).
+
+### The maintenance script
+
+`scripts/reinit.sh` is the same setup with the switches needed while developing — run one side only,
+skip installs, or set things up without starting them:
+
+```bash
+scripts/reinit.sh                    # ensure deps, migrate, seed if empty, run both
+scripts/reinit.sh --fresh            # ⚠ same destructive reset
+scripts/reinit.sh --no-run           # set everything up but start nothing
+scripts/reinit.sh --backend-only     # or --frontend-only
+scripts/reinit.sh --no-install       # skip pip/npm install (deps already present)
+```
+
+Both scripts honour the same environment variables:
 
 | Env var | Default | Purpose |
 |---|---|---|
@@ -37,9 +63,8 @@ Press **Ctrl-C** to stop — the background API is shut down automatically too.
 | `SECRET_KEY` | `dev-secret-key` | dev-only default |
 | `PYTHON_BIN` | `python3` | interpreter used to build the venv |
 
-It is **idempotent** and **non-destructive by default**: it never reseeds a populated database
-and never deletes anything unless you pass `--fresh`. The steps below remain the authoritative
-manual reference if you prefer to run each command yourself.
+The manual steps below (§0–§2) remain the authoritative reference if you prefer to run each command
+yourself, or want to see exactly what the scripts did.
 
 ---
 
@@ -202,9 +227,120 @@ cd frontend && npm run dev
 You only need `alembic upgrade head` / `app.seed` again after changing the schema or if you
 want fresh demo data.
 
+Or just run `./run.sh` — it does both of the above, after checking that everything is in place.
+
 ---
 
-## 5. Tests, lint and production build
+## 5. Looking inside the database
+
+### Where the data actually lives
+
+SQLite keeps an **entire** database — every table, every row — in **one file**:
+
+```text
+backend/dev.db
+```
+
+There is no database server and no account to log in with: `users`, `milk_collections`, `sales`,
+`audit_logs`, … are all pages inside that one file. Next to it you may see two companion files:
+
+| File | What it is |
+|---|---|
+| `backend/dev.db` | the database itself |
+| `backend/dev.db-wal` | **write-ahead log** — recent transactions not yet merged into the main file |
+| `backend/dev.db-shm` | shared-memory index used by the WAL |
+
+`-wal` / `-shm` are normal while the app is running, and can be larger than `dev.db` itself. They are
+**not** spare copies — if you copy the database by hand while the app is running, copy all three (or
+stop the app first, which merges the WAL back into `dev.db`).
+
+The file is **not in git** (`backend/.gitignore`), so a fresh clone has no data until `./run.sh`
+creates and seeds it.
+
+### Three ways to read it
+
+**1. The bundled helper — nothing to install**
+
+```bash
+scripts/db.sh                                   # every table + row counts
+scripts/db.sh "select * from users"             # any single SQL statement
+scripts/db.sh --schema milk_collections         # the CREATE TABLE statement
+scripts/db.sh --limit 20 "select * from sales order by id desc"
+scripts/db.sh -i                                # interactive: one statement at a time, .quit to leave
+```
+
+It opens the file with Python's built-in `sqlite3` module, so it works on this machine as-is. It is
+**read-only by default** — anything that would modify data is refused with a hint:
+
+```bash
+scripts/db.sh -i --write      # only if you really mean to edit rows by hand
+```
+
+**2. Python** (already in `backend/.venv`):
+
+```bash
+cd backend && .venv/bin/python - <<'PY'
+import sqlite3
+con = sqlite3.connect("file:dev.db?mode=ro", uri=True)
+for row in con.execute("select id, full_name, role from users"):
+    print(row)
+PY
+```
+
+**3. A GUI** — [DB Browser for SQLite](https://sqlitebrowser.org/)
+(`sudo dnf install sqlitebrowser`) or the *SQLite Viewer* extension in VS Code. Open
+`backend/dev.db`, browse the tables, run SQL and export CSV without typing commands.
+
+> The `sqlite3` command-line tool is **not installed on this machine** (`sqlite3: command not
+> found`). `scripts/db.sh` exists so that is not a blocker; install it with `sudo dnf install
+> sqlite` (Fedora) or `sudo apt install sqlite3` (Debian/Ubuntu) if you prefer its shell.
+
+### A few queries to start with
+
+```sql
+-- who can log in
+select id, full_name, email, role, is_active from users order by id;
+
+-- the ten most recent milk deliveries, with the farmer's name
+select c.collection_date, f.name as farmer, c.shift, c.quantity_liters, c.amount
+from milk_collections c join farmers f on f.id = c.farmer_id
+order by c.id desc limit 10;
+
+-- revenue per day (reversed invoices excluded)
+select sale_date, count(*) as invoices, round(sum(total), 2) as revenue
+from sales where status = 'posted'
+group by sale_date order by sale_date desc limit 7;
+
+-- the business settings the app is using
+select key, value from app_settings;
+
+-- what happened recently (this is the Audit screen's source)
+select created_at, actor_email, action, summary
+from audit_logs order by id desc limit 10;
+```
+
+### Please read before editing rows by hand
+
+- **Prefer the app.** The API enforces the business rules (stock, balances, reversals, audit). A raw
+  `update` skips all of them and can leave the data inconsistent — e.g. editing `sales.total` does
+  not touch `sale_items`, and nothing is written to `audit_logs`.
+- **Money and quantities are `NUMERIC` columns.** SQLite stores them as numbers in the file even
+  though the API sends them to the browser as strings. `round(x, 2)` in SQL is fine; don't expect
+  exact decimal arithmetic from SQLite itself.
+- **There are no hard deletes in the app.** Rows are reversed (`status = 'reversed'`,
+  `reversal_reason`) or deactivated (`is_active = 0`), never removed — so history stays readable.
+  Don't `delete` rows if you want the app to keep working.
+- **Back up by copying the file** (all three parts, app stopped) or, with the `sqlite3` CLI,
+  `sqlite3 backend/dev.db ".backup /path/to/backup.db"`. `dev.db` is ~1.7 MB, so this is cheap.
+- **`--fresh` is the reset button.** `./run.sh --fresh` deletes the database and reseeds 600
+  collections / 35 batches / 268 sales of demo data. Everything you entered is lost.
+
+To move to PostgreSQL later, point `DATABASE_URL` at a Postgres server (§1.2) and run
+`alembic upgrade head` — the schema is portable; only the file location above changes.
+
+---
+
+## 6. Tests, lint and production build
 
 ```bash
 # backend
@@ -231,7 +367,7 @@ npm run e2e -- --ui               # interactive mode
 
 ---
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -247,10 +383,13 @@ npm run e2e -- --ui               # interactive mode
 | **A reversed delivery / expense "disappears"** | The list endpoints (`GET /milk-collections`, `/expenses`) default to `include_reversed=false` — reversals are *intended* to leave the default view | Tick the screen's **Show reversed** filter, or inspect the Audit trail. For any new screen, pass `include_reversed=true` when the UI intends to show that state (**FRONTEND-BUG-7**). |
 | **A route renders nothing / React throws about a missing Suspense boundary** | Session 12 made every screen *and the authenticated shell* lazy, so two `<Suspense>` boundaries exist: the shell's in `src/app/router.tsx` and the page's in `src/app/app-layout.tsx`. Removing `AppLayout`'s inner boundary (or importing `RouteFallback` from `app-layout.tsx` instead of `app/route-fallback.tsx`) breaks the split | Keep both boundaries; add new routes through `lazyPage()` in `src/app/router.tsx`. |
 | `localhost` behaves oddly | Here it resolves to `::1` (IPv6) | Use `127.0.0.1` explicitly if unsure. |
+| `sqlite3: command not found` | The SQLite CLI is not installed on this machine | Use `scripts/db.sh` (Python's built-in driver, nothing to install) or `sudo dnf install sqlite`. |
+| `./run.sh: Permission denied` | The executable bit was lost (e.g. copied without `-p`, or on a Windows filesystem) | `chmod +x run.sh` — or run it as `bash run.sh`. |
+| `./run.sh` says a port is busy | Another server already holds `8010`/`5173`. Note Vite binds **`::1`**, so `ss -ltn \| grep 127.0.0.1` alone can miss it | Free it (`pkill -f "[v]ite"`, `pkill -f "[u]vicorn"`) or use `BACKEND_PORT=8011 FRONTEND_PORT=5174 ./run.sh`. If it is a healthy MilkLedger instance, `run.sh` reuses it instead. |
 
 ---
 
-## 7. Known gaps
+## 8. Known gaps
 
 * **Frontend:** **all 15 screens are real** — Login / Dashboard / Collections / **Production** /
   **Inventory** / Sales / Payments / **Expenses** / **Reports** / **Settings** / **Users** /
@@ -278,6 +417,7 @@ npm run e2e -- --ui               # interactive mode
   <https://github.com/RajeevKadariya/milkleger> (`master`, 3 commits: backend / frontend / docs).
   `.gitignore` coverage is complete (`frontend/.gitignore` + `backend/.gitignore`), so
   `node_modules/`, `dist/`, `test-results/`, `.venv/`, `__pycache__/` and the 1.7 MB `dev.db` are all
-  excluded. Use `scripts/reinit.sh` after cloning — the DB is **not** in the repo; see
+  excluded. Use `./run.sh` after cloning — the DB is **not** in the repo; see
   `PROGRESS.md §0`.
-* No `docker-compose.yml`, `.env.example` or root `README.md` yet; this file covers that role.
+* No `docker-compose.yml` or `.env.example` yet. The **root `README.md`** is the user-facing entry
+  point (`./run.sh` + where the data lives); this file is the deeper runbook.

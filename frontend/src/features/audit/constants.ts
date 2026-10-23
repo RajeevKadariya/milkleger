@@ -62,6 +62,16 @@ export const ACTION_META: Record<string, ActionMeta> = {
   'production.complete': { label: 'Batch completed', tone: 'success', icon: CircleCheck },
   'production.reverse': { label: 'Batch reversed', tone: 'destructive', icon: Undo2 },
 
+  'delivery.confirm': { label: 'Deliveries confirmed', tone: 'success', icon: CircleCheck },
+  'delivery.correct': { label: 'Deliveries corrected', tone: 'warning', icon: Pencil },
+  'delivery_profile.create': { label: 'Regular customer added', tone: 'success', icon: Plus },
+  'delivery_profile.update': { label: 'Regular quantity changed', tone: 'info', icon: Pencil },
+  'delivery_profile.deactivate': {
+    label: 'Regular customer removed',
+    tone: 'warning',
+    icon: Ban,
+  },
+
   'setting.update': { label: 'Setting changed', tone: 'info', icon: Settings2 },
 }
 
@@ -105,6 +115,8 @@ export const ENTITY_TYPES: EntityTypeOption[] = [
   { value: 'farmer_payment', label: 'Farmer payment', group: 'Procurement' },
   { value: 'milk_collection', label: 'Milk collection', group: 'Procurement' },
   { value: 'production_batch', label: 'Production batch', group: 'Operations' },
+  { value: 'delivery_register', label: 'Delivery register', group: 'Operations' },
+  { value: 'customer_delivery_profile', label: 'Delivery profile', group: 'Operations' },
   { value: 'expense', label: 'Expense', group: 'Operations' },
   { value: 'product', label: 'Product', group: 'Catalogue' },
   { value: 'app_setting', label: 'Setting', group: 'Configuration' },

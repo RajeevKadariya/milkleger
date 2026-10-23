@@ -5,6 +5,9 @@ import type {
   CustomerBalance,
   CustomerStatement,
   DashboardSummary,
+  DeliveryPreview,
+  DeliveryProfile,
+  DeliveryRegister,
   Expense,
   ExpenseCategory,
   ExpenseReportRow,
@@ -30,10 +33,15 @@ import type {
   Sale,
   SalesReportRow,
   Setting,
+  Shift,
   User,
 } from '@/lib/api/types'
 import type { TokenResponse } from '@/lib/auth/session'
 import type {
+  DeliveryConfirmInput,
+  DeliveryCorrectionInput,
+  DeliveryProfileInput,
+  DeliveryProfileUpdateInput,
   ExpenseCreateInput,
   MilkCollectionCreateInput,
   PaymentCreateInput,
@@ -90,6 +98,28 @@ export const customersApi = {
     api.get<Page<Payment>>(`/customers/${id}/payments`, params, signal),
   statement: (id: number, params: Q, signal?: AbortSignal) =>
     api.get<CustomerStatement>(`/customers/${id}/statement`, params, signal),
+}
+
+export const deliveriesApi = {
+  preview: (params: { delivery_date: string; shift: Shift }, signal?: AbortSignal) =>
+    api.get<DeliveryPreview>('/daily-deliveries/preview', params, signal),
+  list: (params: ListParams, signal?: AbortSignal) =>
+    api.get<Page<DeliveryRegister>>('/daily-deliveries', params, signal),
+  get: (id: number) => api.get<DeliveryRegister>(`/daily-deliveries/${id}`),
+  confirm: (body: DeliveryConfirmInput) => api.post<DeliveryRegister>('/daily-deliveries', body),
+  correct: (id: number, body: DeliveryCorrectionInput) =>
+    api.patch<DeliveryRegister>(`/daily-deliveries/${id}`, body),
+  profiles: (includeInactive = false, signal?: AbortSignal) =>
+    api.get<DeliveryProfile[]>(
+      '/delivery-profiles',
+      { include_inactive: includeInactive },
+      signal,
+    ),
+  createProfile: (body: DeliveryProfileInput) =>
+    api.post<DeliveryProfile>('/delivery-profiles', body),
+  updateProfile: (id: number, body: DeliveryProfileUpdateInput) =>
+    api.patch<DeliveryProfile>(`/delivery-profiles/${id}`, body),
+  deactivateProfile: (id: number) => api.delete<Message>(`/delivery-profiles/${id}`),
 }
 
 export const milkApi = {

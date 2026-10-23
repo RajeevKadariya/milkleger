@@ -3,6 +3,7 @@
 from app.db.base import Base
 from app.models.audit import AppSetting, AuditLog
 from app.models.customer import Customer
+from app.models.delivery import CustomerDeliveryProfile, DeliveryItem, DeliveryRegister
 from app.models.expense import Expense, ExpenseCategory
 from app.models.inventory import InventoryMovement
 from app.models.milk import MilkCollection
@@ -17,6 +18,9 @@ __all__ = [
     "AuditLog",
     "Base",
     "Customer",
+    "CustomerDeliveryProfile",
+    "DeliveryItem",
+    "DeliveryRegister",
     "Expense",
     "ExpenseCategory",
     "Farmer",

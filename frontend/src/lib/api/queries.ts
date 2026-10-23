@@ -2,6 +2,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import * as resources from '@/lib/api/resources'
 import type {
+  DeliveryConfirmInput,
+  DeliveryCorrectionInput,
+  DeliveryProfileInput,
+  DeliveryProfileUpdateInput,
   ExpenseCreateInput,
   MilkCollectionCreateInput,
   PaymentCreateInput,
@@ -10,7 +14,7 @@ import type {
   StockAdjustmentInput,
 } from '@/lib/api/types'
 import type { QueryValue } from '@/lib/api/client'
-import type { AuditLog, Page } from '@/lib/api/types'
+import type { AuditLog, Page, Shift } from '@/lib/api/types'
 
 type Params = Record<string, QueryValue>
 
@@ -57,6 +61,11 @@ export const qk = {
   reportsProduction: (p: Params) => ['reports-production', p] as const,
   reportsExpenses: (p: Params) => ['reports-expenses', p] as const,
   reportsProducts: (p: Params) => ['reports-products', p] as const,
+  deliveryPreview: (date: string, shift: Shift) => ['delivery-preview', date, shift] as const,
+  deliveries: (p: Params) => ['deliveries', p] as const,
+  delivery: (id: number) => ['delivery', id] as const,
+  deliveryProfiles: (includeInactive: boolean) =>
+    ['delivery-profiles', includeInactive] as const,
 }
 
 function usePaged<T>(
@@ -109,6 +118,22 @@ export const useCustomerSales = (id: number, p: Params, enabled = true) =>
   usePaged(qk.customerSales(id, p), (s) => resources.customersApi.sales(id, p, s), enabled)
 export const useCustomerPayments = (id: number, p: Params, enabled = true) =>
   usePaged(qk.customerPayments(id, p), (s) => resources.customersApi.payments(id, p, s), enabled)
+
+export const useDeliveryPreview = (date: string, shift: Shift) =>
+  useQuery({
+    queryKey: qk.deliveryPreview(date, shift),
+    queryFn: ({ signal }) =>
+      resources.deliveriesApi.preview({ delivery_date: date, shift }, signal),
+  })
+export const useDeliveryProfiles = (includeInactive = false) =>
+  useQuery({
+    queryKey: qk.deliveryProfiles(includeInactive),
+    queryFn: ({ signal }) => resources.deliveriesApi.profiles(includeInactive, signal),
+  })
+export const useDeliveries = (p: Params) =>
+  usePaged(qk.deliveries(p), (s) => resources.deliveriesApi.list(p, s))
+export const useDelivery = (id: number, enabled = true) =>
+  useQuery({ queryKey: qk.delivery(id), queryFn: () => resources.deliveriesApi.get(id), enabled })
 
 export const useFarmer = (id: number, enabled = true) =>
   useQuery({ queryKey: qk.farmer(id), queryFn: () => resources.farmersApi.get(id), enabled })
@@ -339,6 +364,41 @@ export const useCreateExpenseCategory = () =>
     (body: { name: string; description?: string | null; is_active?: boolean }) =>
       resources.expensesApi.createCategory(body),
     [P('expense-categories')],
+  )
+
+/* ---------------------------- daily deliveries --------------------------- */
+
+export const useConfirmDelivery = () =>
+  useInvalidatingMutation((body: DeliveryConfirmInput) => resources.deliveriesApi.confirm(body), [
+    P('delivery-preview'),
+    P('deliveries'),
+    P('dashboard'),
+  ])
+
+export const useCorrectDelivery = () =>
+  useInvalidatingMutation(
+    (v: { id: number; body: DeliveryCorrectionInput }) =>
+      resources.deliveriesApi.correct(v.id, v.body),
+    [P('delivery-preview'), P('deliveries'), P('delivery')],
+  )
+
+export const useCreateDeliveryProfile = () =>
+  useInvalidatingMutation(
+    (body: DeliveryProfileInput) => resources.deliveriesApi.createProfile(body),
+    [P('delivery-profiles'), P('delivery-preview')],
+  )
+
+export const useUpdateDeliveryProfile = () =>
+  useInvalidatingMutation(
+    (v: { id: number; body: DeliveryProfileUpdateInput }) =>
+      resources.deliveriesApi.updateProfile(v.id, v.body),
+    [P('delivery-profiles'), P('delivery-preview')],
+  )
+
+export const useDeactivateDeliveryProfile = () =>
+  useInvalidatingMutation(
+    (id: number) => resources.deliveriesApi.deactivateProfile(id),
+    [P('delivery-profiles'), P('delivery-preview')],
   )
 
 export const useCreateFarmer = () =>

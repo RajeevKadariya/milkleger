@@ -10,6 +10,7 @@ import {
   ScrollText,
   Settings,
   ShoppingCart,
+  Truck,
   Users,
   UserCog,
   type LucideIcon,
@@ -28,6 +29,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', path: '/', icon: LayoutDashboard, group: 'Overview' },
   { label: 'Collections', path: '/collections', icon: Milk, group: 'Operations' },
+  { label: 'Deliveries', path: '/deliveries', icon: Truck, group: 'Operations' },
   { label: 'Production', path: '/production', icon: Factory, group: 'Operations' },
   { label: 'Inventory', path: '/inventory', icon: Boxes, group: 'Operations' },
   { label: 'Sales', path: '/sales', icon: ShoppingCart, group: 'Commerce' },
@@ -48,6 +50,7 @@ export const NAV_GROUPS = ['Overview', 'Operations', 'Commerce', 'Directory', 'I
 export const ROUTE_LABELS: Record<string, string> = {
   '/': 'Dashboard',
   '/collections': 'Collections',
+  '/deliveries': 'Deliveries',
   '/production': 'Production',
   '/inventory': 'Inventory',
   '/sales': 'Sales',

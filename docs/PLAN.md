@@ -7,7 +7,7 @@
 >
 > Legend: ✅ verified done · 🟡 partial · ❌ not done · ⬜ not started · 🚫 blocked
 
-Last updated: 2026-10-17 (end of session 12)
+Last updated: 2026-10-23 (end of session 15)
 
 ---
 
@@ -16,13 +16,13 @@ Last updated: 2026-10-17 (end of session 12)
 Full-stack dairy ERP covering collection → production → sales → cash, with inventory
 traceability, expenses, reporting, RBAC and audit logging.
 
-- **Backend** — built. ✅ (verified: tests, migrations, live API)
+- **Backend** — built. ✅ (verified: tests, migrations, live API; **104 tests**)
 - **Frontend** — runs ✅ and is **feature-complete and hardened**. `tsc -b`/build green (no
-  chunk-size warning), 46 unit tests pass, **63 Playwright specs pass across all 15 screens**;
-  **all 15 routes are real** (Login, Dashboard, Collections, Production,
+  chunk-size warning), 61 unit tests pass, **66 Playwright specs pass across all 16 screens**;
+  **all 16 routes are real** (Login, Dashboard, Collections, **Deliveries**, Production,
   Inventory, Sales, Payments, Expenses, Reports, Settings, Users, Audit, Products, Customers,
   Farmers) with **0 placeholders** and route-level code-splitting. See `FRONTEND.md`.
-- **Ops/docs (compose, `.env.example`, README)** — missing. ❌
+- **Ops/docs** — root `README.md` ✅ (session 13); `docker-compose.yml` and `.env.example` missing. ❌
 
 ---
 
@@ -31,15 +31,15 @@ traceability, expenses, reporting, RBAC and audit logging.
 | # | Step | Status | Evidence / note |
 |---|---|---|---|
 | 1 | core config / security / db types | ✅ | `app/core/*`, `app/db/*`; ruff clean; migrations run |
-| 2 | models + Alembic migration | ✅ | `alembic upgrade head` applied `d21a164df39b` on fresh SQLite |
+| 2 | models + Alembic migration | ✅ | `alembic upgrade head` applied `4cd20d667592` on fresh SQLite (session 14 added the delivery tables; session 15 made profiles/items multi-product) |
 | 3 | schemas + services (inventory & ledger first) | ✅ | all services present; concurrency tests pass |
-| 4 | routers + main | ✅ | 86 operations / 65 paths in OpenAPI; live smoke test 200s |
-| 5 | seed script | ✅ | BUG-1 fixed session 2; fresh DB → 600 collections / 35 batches / 268 sales / 55 payments / 22 expenses |
-| 6 | backend tests | ✅ | `pytest` → **72 passed** (re-run session 3 after the BUG-4 fix: exit 0) |
+| 4 | routers + main | ✅ | 95 operations / 70 paths in OpenAPI; live smoke test 200s |
+| 5 | seed script | ✅ | BUG-1 fixed session 2; fresh DB → 600 collections / 35 batches / 268 sales / 55 payments / 22 expenses + **11 delivery profiles** (5 morning + 3 evening milk, 3 curd/paneer) |
+| 6 | backend tests | ✅ | `pytest` → **104 passed** (session 15: 32 delivery tests; re-verified after BUG-4/BUG-5) |
 | 7 | frontend scaffolding (Vite/Tailwind/design system) | ✅ | toolchain + tokens + ~25 primitives + `DataTable` + shell; `tsc -b` **0 errors**, `vite build` OK |
-| 8 | frontend features wired to API | ✅ | **all 15 routes live** — Login / Dashboard / Collections / Production / Inventory / Sales / Payments / Expenses / Reports / Settings / Users / **Audit** / Products / Customers / Farmers; **0 placeholder routes** (the placeholder component itself was deleted) |
-| 9 | Vitest unit tests, Playwright E2E | ✅ | vitest **46 passing** (10 files); Playwright **63/63 passing across all 15 screens** (adds Login, Dashboard, Collections, Sales, Notifications in session 12), Chromium installed |
-| 10 | docker-compose, `.env.example`, README | ❌ | none of the three files exist |
+| 8 | frontend features wired to API | ✅ | **all 16 routes live** — Login / Dashboard / Collections / **Deliveries** / Production / Inventory / Sales / Payments / Expenses / Reports / Settings / Users / **Audit** / Products / Customers / Farmers; **0 placeholder routes** (the placeholder component itself was deleted) |
+| 9 | Vitest unit tests, Playwright E2E | ✅ | vitest **61 passing** (11 files); Playwright **66/66 passing across all 16 screens** (adds the 3 read-only delivery specs), Chromium installed |
+| 10 | docker-compose, `.env.example`, README | 🟡 | root `README.md` written in session 13; `docker-compose.yml` and `.env.example` still missing |
 | 11 | run everything, fix, verify | ✅ | backend verified end-to-end; frontend compiles/builds/runs, every screen is built, route-level **code-splitting is in place** (no chunk-size warning) and every screen has Playwright coverage. Remaining items are optional polish (see §7 / `FRONTEND.md §9`) |
 
 ---
@@ -51,13 +51,15 @@ Verified present in `app/models/` and in the initial migration:
 `users`, `farmers`, `milk_collections`, `farmer_payments`, `customers`, `products`,
 `inventory_items`, `inventory_movements`, `production_batches` (+ `production_batch_inputs`),
 `sales` (+ `sale_items`), `payments`, `expenses` (+ `expense_categories`),
-`app_settings`, `audit_logs`.
+`app_settings`, `audit_logs`, and (session 14) `customer_delivery_profiles`,
+`delivery_registers` (+ `delivery_items`) — **21 tables** including `alembic_version`,
+revision `4cd20d667592`.
 
 ---
 
 ## 4. API surface — implemented ✅
 
-`GET /api/v1/openapi.json` reports **65 paths / 86 operations**, grouped as:
+`GET /api/v1/openapi.json` reports **70 paths / 95 operations**, grouped as:
 
 | tag | ops | tag | ops |
 |---|---|---|---|
@@ -65,10 +67,11 @@ Verified present in `app/models/` and in the initial migration:
 | users | 4 | sales | 5 |
 | farmers | 10 | payments | 4 |
 | milk-collections | 6 | expenses | 9 |
-| customers | 9 | reports | 13 |
-| products | 7 | audit | 2 |
-| inventory | 3 | settings | 2 |
-| dashboard | 1 | system (`/health`) | 1 |
+| daily-deliveries | 5 | reports | 13 |
+| delivery-profiles | 4 | audit | 2 |
+| customers | 9 | settings | 2 |
+| products | 7 | dashboard | 1 |
+| inventory | 3 | system (`/health`) | 1 |
 
 Every list endpoint advertises `page`/`page_size`/`q` + domain filters and the uniform
 `{items, total, page, page_size, pages}` envelope.
@@ -95,17 +98,17 @@ Every list endpoint advertises `page`/`page_size`/`q` + domain filters and the u
 
 | Command (run from `backend/`) | Result |
 |---|---|
-| `alembic upgrade head` (fresh SQLite) | ✅ applied `d21a164df39b (head)` |
-| `python -m app.seed --reset` | ✅ session 2: 600 collections / 35 batches / 268 sales / 55 payments / 22 expenses |
-| `pytest -q` | ✅ 72 passed — re-run session 3b after the BUG-4/BUG-5 fixes: exit 0 (72 tests) |
-| `ruff check app tests` | ✅ clean (incl. the changed `sales.py`, `session.py`, `main.py`) |
+| `alembic upgrade head` (fresh SQLite) | ✅ applied `4cd20d667592 (head)` (session 15; `c08d01047fb5` in session 14) |
+| `python -m app.seed --reset` | ✅ session 2: 600 collections / 35 batches / 268 sales / 55 payments / 22 expenses; session 15 adds 11 delivery profiles (incl. curd/paneer) |
+| `pytest -q` | ✅ **104 passed** — session 15 (32 delivery tests) after the BUG-4/BUG-5 fixes |
+| `ruff check app tests` | ✅ clean (session 14 re-run, including `app/services/delivery.py`) |
 | `ruff format --check app tests` | 🟡 51 files would be reformatted, 24 already formatted |
 | live API smoke (`/health`, login, `/dashboard`, `/products`, `/inventory`, `/customers`, `/farmers`, `/reports/summary`) | ✅ all 200 |
-| `npx tsc -b` (frontend/) | ✅ **0 errors** (re-verified session 12) |
-| `npm run lint` (oxlint, incl. `e2e/`) | ✅ session 12: 0 errors, **15 warnings (none new)** |
+| `npx tsc -b` (frontend/) | ✅ **0 errors** (re-verified session 14) |
+| `npm run lint` (oxlint, incl. `e2e/`) | ✅ session 14: 0 errors |
 | `npm run build` (vite, session 12) | ✅ success, **no chunk-size warning** — 2484 modules; entry js 357.67 kB / gzip 111.26 kB (was 937.50 kB / 263.00 kB); login first paint 496.24 kB raw (entry + its only static import) |
-| `npm run test` (vitest) | ✅ session 12: **46 tests passing** (10 files) |
-| `npx playwright test` | ✅ session 12: **63/63 passing** in Chromium — **all 15 screens** (adds Login, Dashboard, Collections, Sales, Notifications) |
+| `npm run test` (vitest) | ✅ session 15: **61 tests passing** (11 files) |
+| `npx playwright test` | ✅ session 15: **66/66 passing** in Chromium — **all 16 screens** (3 read-only delivery specs) |
 | live login + `/dashboard` via Vite proxy | ✅ real data (233.6 L, ₹13,683.40 sales, ₹4,220.73 GP) |
 | live Sales lifecycle (create → read → reverse → filters) | ✅ session 3 (201 / correct totals / reversed / 106 unpaid / 105 credit-posted) |
 | live Payments lifecycle (allocate → recalc → reverse → filters) | ✅ session 3b (balance 62 → 31 → 62) |
@@ -119,12 +122,14 @@ Every list endpoint advertises `page`/`page_size`/`q` + domain filters and the u
 | live Users (list/filters, 422/409/403, admin-only E2E) | ✅ session 10 — 2 seeded accounts; `POST` 422 (short password) + 409 (duplicate email) with **no write**; self-`DELETE` 409; staff `GET /users` 403; a deactivated account's login → 401; create → promote → demote → deactivate round-trip; **38/38** E2E |
 | live Audit (trail, filters, `changes` shapes, admin-only E2E) | ✅ session 11 — 25 distinct actions; page envelope ordered `id desc`; **11 distinct `entity_type` values** (so the filter is not derived from the action prefix); 3 `changes` shapes confirmed from real rows; `q` searches summary/actor/entity id; the diff spec wrote **and restored** a setting; staff blocked; **43/43** E2E |
 | live Collections / Sales write paths (create → reverse → visibility) | ✅ session 12 — `POST /milk-collections` 201 (7.777 L); reversal hidden by default, visible with **`include_reversed=true`** (this mismatch was **FRONTEND-BUG-7**, now fixed in the UI); `POST /sales` 201 (INV-202610-00xxx) then reversed; a **sellable product with 0 stock is rejected 422** (so the spec resolves a stocked one from `/inventory`); **63/63** E2E |
+| live Daily Deliveries (preview → confirm → correct) | ✅ session 14 — preview pre-filled 5 morning rows (128 L / ₹15,360); confirmed 129 L for 2026-10-22; admin correction 36→37 L with a reason → 130 L / ₹15,600, `correction_count = 1`, read-only inputs, audit rows for `delivery.confirm` / `delivery.correct`; duplicate confirm → 409, staff correction → 403 (covered by tests); **66/66** E2E. Session 15: migration applied live, multi-product preview verified (milk + curd/paneer rows, per-unit totals), three audited demo profiles added |
+| live multi-product write path | ✅ covered by the 9 new backend tests and the new read-only add-extra E2E spec (extras are drafts until confirm; no live register was changed) |
 
 ---
 
 ## 7. Next up
 
-No user-facing screen is missing: **all 15 routes are real, every screen is verified against the
+No user-facing screen is missing: **all 16 routes are real, every screen is verified against the
 live API, and each one now has Playwright coverage**. Route-level **code-splitting is done** (the
 chunk-size warning is gone). What remains is optional polish:
 
@@ -135,6 +140,10 @@ chunk-size warning is gone). What remains is optional polish:
    Playwright project and assert the mobile nav sheet + dense-table legibility.
 4. Optional: `manualChunks` for vendor caching; lazily mount the command palette / quick-entry host
    on demand (both are now niceties, not fixes).
+5. **Deliveries → money/stock** (design follow-up, not a defect): a confirmed register records the
+   delivery and expected revenue but does not create invoices/receivables or move stock. Wiring
+   that in (per-customer invoice and an inventory `out` movement in the same transaction, using the
+   existing reversal rules) would make the register the single source for doorstep sales.
 
 Backend seed bug is **fixed and verified**, so the frontend has real data. Ordered detail in
 [`FRONTEND.md`](FRONTEND.md) §9 and [`PROGRESS.md`](PROGRESS.md) "Exact next steps".

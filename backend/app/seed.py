@@ -25,6 +25,7 @@ from app.core.security import hash_password
 from app.db.session import SessionLocal
 from app.models.audit import AppSetting, AuditLog
 from app.models.customer import Customer
+from app.models.delivery import CustomerDeliveryProfile, DeliveryItem, DeliveryRegister
 from app.models.enums import MovementType, PaymentMethod, ProductCategory, SaleType, Shift, Unit
 from app.models.expense import Expense, ExpenseCategory
 from app.models.inventory import InventoryMovement
@@ -81,6 +82,25 @@ CUSTOMERS = [
     ("Walk-in Retail", "0000000000", "0.00", True),
 ]
 
+# Morning doorstep deliveries for the five credit customers, aligned with the
+# order above. The walk-in counter is deliberately excluded.
+DAILY_DELIVERY_QUANTITIES = ["20.000", "35.000", "15.000", "8.000", "50.000"]
+
+# A few customers also take an evening delivery, so both shifts have data.
+EVENING_DELIVERY_QUANTITIES = {
+    "Hotel Blue Lagoon": "10.000",
+    "Sharma Tea Stall": "5.000",
+    "Greenfield Hostel": "20.000",
+}
+
+# Regulars do not only buy milk: show curd and paneer standing products so the
+# multi-product register is populated in a fresh demo.
+EXTRA_DELIVERY_PRODUCTS = [
+    ("Hotel Blue Lagoon", "CURD-1K", "5.000", Shift.MORNING),
+    ("City Sweets & Caterers", "PANEER-K", "2.000", Shift.MORNING),
+    ("Greenfield Hostel", "CURD-1K", "4.000", Shift.EVENING),
+]
+
 PRODUCTS = [
     # sku, name, category, unit, sell price, cost price, raw?, sellable?, reorder
     ("MILK-RAW", "Raw Milk (procured)", ProductCategory.RAW_MILK, Unit.LITER, "45.00", "42.00", True, False, "20.000"),
@@ -106,6 +126,9 @@ def reset_business_data(db) -> None:
     """Remove demo/business rows but keep the schema intact."""
     order = [
         AuditLog,
+        DeliveryItem,
+        DeliveryRegister,
+        CustomerDeliveryProfile,
         Payment,
         SaleItem,
         Sale,
@@ -225,6 +248,44 @@ def seed(days: int = 30) -> dict:
         walk_in = next(c for c in customers if c.is_walk_in)
         credit_customers = [c for c in customers if not c.is_walk_in]
         db.commit()
+
+        # Standing morning quantities so the Daily Deliveries screen opens with
+        # a realistic pre-filled register instead of an empty state.
+        for customer, quantity in zip(
+            credit_customers, DAILY_DELIVERY_QUANTITIES, strict=True
+        ):
+            db.add(
+                CustomerDeliveryProfile(
+                    customer_id=customer.id,
+                    product_id=products["MILK-FC"].id,
+                    shift=Shift.MORNING,
+                    default_quantity=Decimal(quantity),
+                )
+            )
+        for customer in credit_customers:
+            evening = EVENING_DELIVERY_QUANTITIES.get(customer.name)
+            if evening is None:
+                continue
+            db.add(
+                CustomerDeliveryProfile(
+                    customer_id=customer.id,
+                    product_id=products["MILK-FC"].id,
+                    shift=Shift.EVENING,
+                    default_quantity=Decimal(evening),
+                )
+            )
+        by_name = {customer.name: customer for customer in credit_customers}
+        for customer_name, sku, quantity, shift in EXTRA_DELIVERY_PRODUCTS:
+            customer = by_name[customer_name]
+            db.add(
+                CustomerDeliveryProfile(
+                    customer_id=customer.id,
+                    product_id=products[sku].id,
+                    shift=shift,
+                    default_quantity=Decimal(quantity),
+                )
+            )
+        db.flush()
 
         today = dt.date.today()
         start = today - dt.timedelta(days=days - 1)

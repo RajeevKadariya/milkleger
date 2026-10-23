@@ -519,6 +519,91 @@ export interface ExpenseReportRow {
   amount: Decimal
 }
 
+/* ------------------------------- deliveries ------------------------------ */
+
+export interface DeliveryProfile {
+  id: number
+  customer_id: number
+  customer_name: string
+  customer_code: string
+  shift: Shift
+  product_id: number
+  product_name: string
+  product_unit: Unit
+  unit_price: Decimal
+  default_quantity: Decimal
+  is_active: boolean
+  notes: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface DeliveryItem {
+  id: number
+  customer_id: number
+  customer_name: string
+  customer_code: string
+  profile_id: number | null
+  product_id: number | null
+  product_name: string | null
+  product_unit: Unit | null
+  usual_quantity: Decimal
+  quantity: Decimal
+  unit_price: Decimal
+  amount: Decimal
+  is_skipped: boolean
+  notes: string | null
+}
+
+export interface DeliveryUnitTotal {
+  unit: Unit
+  quantity: Decimal
+}
+
+export interface DeliveryRegister {
+  id: number
+  register_date: string
+  shift: Shift
+  total_quantity: Decimal
+  total_amount: Decimal
+  item_count: number
+  customer_count: number
+  totals_by_unit: DeliveryUnitTotal[]
+  notes: string | null
+  confirmed_at: string | null
+  confirmed_by_name: string | null
+  correction_count: number
+  last_corrected_at: string | null
+  last_corrected_by_name: string | null
+  last_correction_reason: string | null
+  created_at: string
+  items: DeliveryItem[]
+}
+
+export interface DeliveryPreviewRow {
+  profile_id: number | null
+  customer_id: number
+  customer_name: string
+  customer_code: string
+  phone: string | null
+  product_id: number
+  product_name: string
+  product_unit: Unit
+  usual_quantity: Decimal
+  quantity: Decimal
+  unit_price: Decimal
+  amount: Decimal
+  is_skipped: boolean
+  notes: string | null
+}
+
+export interface DeliveryPreview {
+  delivery_date: string
+  shift: Shift
+  saved_register: DeliveryRegister | null
+  rows: DeliveryPreviewRow[]
+}
+
 /* ------------------------------- payloads ------------------------------- */
 
 export interface SaleItemInput {
@@ -591,4 +676,44 @@ export interface StockAdjustmentInput {
   unit_cost?: string | null
   occurred_on?: string | null
   reason: string
+}
+
+export interface DeliveryItemInput {
+  customer_id: number
+  profile_id?: number | null
+  product_id?: number | null
+  quantity: string
+  is_skipped: boolean
+  notes?: string | null
+}
+
+export interface DeliveryConfirmInput {
+  delivery_date: string
+  shift: Shift
+  notes?: string | null
+  items: DeliveryItemInput[]
+}
+
+export interface DeliveryCorrectionInput {
+  reason: string
+  delivery_date?: string
+  shift?: Shift
+  notes?: string | null
+  items?: DeliveryItemInput[]
+}
+
+export interface DeliveryProfileInput {
+  customer_id: number
+  shift: Shift
+  product_id: number
+  default_quantity: string
+  notes?: string | null
+}
+
+export interface DeliveryProfileUpdateInput {
+  shift?: Shift
+  product_id?: number
+  default_quantity?: string
+  is_active?: boolean
+  notes?: string | null
 }

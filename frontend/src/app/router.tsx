@@ -19,6 +19,10 @@ import { LoginPage } from '@/features/auth/login-page'
 const AppLayout = lazyPage(() => import('@/app/app-layout'), 'AppLayout')
 const DashboardPage = lazyPage(() => import('@/features/dashboard/dashboard-page'), 'DashboardPage')
 const CollectionsPage = lazyPage(() => import('@/features/milk/collections-page'), 'CollectionsPage')
+const DeliveriesPage = lazyPage(
+  () => import('@/features/deliveries/daily-deliveries-page'),
+  'DailyDeliveriesPage',
+)
 const ProductionPage = lazyPage(
   () => import('@/features/production/production-page'),
   'ProductionPage',
@@ -51,6 +55,7 @@ export function createAppRouter() {
           children: [
             { index: true, element: <DashboardPage /> },
             { path: 'collections', element: <CollectionsPage /> },
+            { path: 'deliveries', element: <DeliveriesPage /> },
             { path: 'production', element: <ProductionPage /> },
             { path: 'inventory', element: <InventoryPage /> },
             { path: 'sales', element: <SalesPage /> },

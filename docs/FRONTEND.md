@@ -1,29 +1,30 @@
 # MilkLedger — Frontend Build Status & Handoff
 
-Session 12. Frontend root: `/home/rajeev/test-projects/frontend`.
-**State: compiles, builds and runs. Feature-complete and hardened — 15 real screens, 0
+Session 15. Frontend root: `/home/rajeev/test-projects/frontend`.
+**State: compiles, builds and runs. Feature-complete and hardened — 16 real screens, 0
 placeholders, route-level code-splitting, full E2E coverage**
-(Login, Dashboard, Collections, Production, Inventory, Sales, Payments, Expenses, Reports,
-Settings, Users, Audit, Products, Customers, Farmers) all working end-to-end against the live
-API.
-Tests: **46 vitest** cases + **63 Playwright E2E** specs — every one of the 15 screens.
+(Login, Dashboard, Collections, Deliveries, Production, Inventory, Sales, Payments, Expenses,
+Reports, Settings, Users, Audit, Products, Customers, Farmers) all working end-to-end against the
+live API.
+Tests: **61 vitest** cases + **66 Playwright E2E** specs — every one of the 16 screens.
 
 > Nothing here is marked ✅ unless it was verified by running a command.
-> Verified session 12: `tsc -b --force` 0 errors · `lint` 0 errors (15 warnings, none new) ·
-> `vite build` OK (**2484 modules**, entry 357.67 kB, **no chunk-size warning**; login first paint
-> 496 kB vs 937.50 kB) · 46 vitest tests pass (10 files) · `playwright test` **63/63** in Chromium ·
-> each structural change re-verified against the full suite · **FRONTEND-BUG-7** (Collections could
-> never show a reversed row) found by the new E2E and fixed.
+> Verified session 15: `tsc -b` 0 errors · `lint` 0 errors · 61 vitest tests pass (11 files) ·
+> `playwright test` **66/66** in Chromium · live multi-product delivery preview verified (milk +
+> curd/paneer rows, per-unit totals) · prior single-product flows still pass.
 
 ---
 
 ## 0. TL;DR for the next session
 
-1. The app **compiles, builds and runs** ✅. `tsc -b` → 0 errors; `vite build` succeeds
-   (entry 357.67 kB, no warning; login first paint 496.24 kB); `vitest` → 46 passed;
-   `playwright` → **63/63**; live flows verified through the Vite proxy.
-2. **Working screens (15):** Login · Dashboard (KPIs, low stock, top debtors, recent sales) ·
-   Collections (summary, filters, search, `DataTable`, reversal) · Production (batch list +
+1. The app **compiles, builds and runs** ✅. `tsc -b` → 0 errors; `vitest` → 61 passed;
+   `playwright` → **66/66**; live flows verified through the Vite proxy.
+2. **Working screens (16):** Login · Dashboard (KPIs, low stock, top debtors, recent sales) ·
+   Collections (summary, filters, search, `DataTable`, reversal) · **Deliveries** (session 14:
+   date + shift register, pre-filled usual quantities, inline edits, skip/restore, only-changes,
+   per-unit totals/revenue, localStorage draft, confirm review, admin audited correction, manage
+   regulars + set-as-usual; session 15 adds **multiple standing products per customer/shift** and
+   **one-off extra products** with an Add-product dialog) · Production (batch list +
    filters, **slide-over batch detail**, draft/complete/reverse) · Inventory (valuation KPIs,
    stock table, **movement ledger**, **slide-over stock detail**, adjustment dialog) · Sales
    (line-item form, filters, **slide-over invoice detail**, reversal) · Payments (filters,
@@ -73,7 +74,7 @@ cd /home/rajeev/test-projects/frontend
 npm install            # if node_modules absent
 npx tsc -b             # expect 0 errors
 npm run dev            # needs the backend on :8010 (see §9)
-npm run e2e            # 63 Playwright specs — needs the backend AND the dev server running
+npm run e2e            # 66 Playwright specs — needs the backend AND the dev server running
 ```
 
 ---
@@ -96,7 +97,7 @@ npm run e2e            # 63 Playwright specs — needs the backend AND the dev s
 | Variants | class-variance-authority + clsx + tailwind-merge | 0.7.1 / 2.1.1 / 3.7.0 |
 | Dates | date-fns | 4.4.0 |
 | Font | @fontsource-variable/inter | vendored locally (works offline) |
-| Tests | vitest 5.0.4, @testing-library/react 16, jsdom 30, **@playwright/test 1.64.1** | vitest: 10 files / 46 tests · Playwright: **63 E2E specs — all 15 screens**, Chromium installed |
+| Tests | vitest 5.0.4, @testing-library/react 16, jsdom 30, **@playwright/test 1.64.1** | vitest: 11 files / 61 tests · Playwright: **66 E2E specs — all 16 screens**, Chromium installed |
 
 ### Critical TypeScript constraints to remember
 - `verbatimModuleSyntax: true` → **must** use `import type { X }` for type-only imports.
@@ -209,6 +210,24 @@ segmented, empty-state.
   (loading/error/empty reference implementation).
 - `milk/collections-page.tsx` + `milk/milk-form.tsx` — collections list + keyboard-first
   quick-entry form (`QuickEntryHost` dialog).
+- `deliveries/daily-deliveries-page.tsx` — **daily delivery register** (session 14, multi-product
+  session 15): date + shift selector, one pre-filled editable row per **standing product** (a
+  customer can have milk + curd + paneer), usual-vs-today cells with a "changed" flag,
+  skip/restore per product, search by customer/product, only-changes switch, unit-aware
+  litres/kg/pieces totals plus expected revenue, one-off **extra** rows, draft restore/discard,
+  confirm review, read-only confirmed state and admin correction mode.
+- `deliveries/delivery-utils.ts` (+ `.test.ts`) — pure logic: decimal parsing/formatting,
+  profile/extra line keys, one-off rows, per-unit totals, validation, API payloads and the
+  versioned date+shift draft key. 15 unit tests.
+- `deliveries/add-product-dialog.tsx` — add a one-off product (`customer + product + quantity`);
+  filters out products already on that customer's register and never changes the saved profile.
+- `deliveries/confirm-delivery-dialog.tsx` — review-then-confirm (per-unit totals, exceptions
+  including extras, optional note); never writes until the final button.
+- `deliveries/set-usual-dialog.tsx` — the **separate, explicit** permanent change for one product
+  (pre-fills today's quantity as a convenience; warns that it affects future registers).
+- `deliveries/regular-customers-dialog.tsx` — permanent profiles: list with customer/shift/product/
+  usual qty/price, add **several products per customer+shift**, edit one product's quantity,
+  soft-remove that product.
 - `production/production-page.tsx` — batches `DataTable` (date / status / output-product
   filters), **complete** (draft) and **reverse** (admin, reason required) actions.
 - `production/batch-form.tsx` — multi-input batch form (raw materials in, finished good out,
@@ -318,13 +337,22 @@ segmented, empty-state.
 - `quick-entry/quick-entry-host.tsx` — dispatch for milk/sale/payment/**expense**/batch/adjustment
   dialogs; **every** quick-entry kind resolves to a real form (nothing routes away).
 - `misc/` — `not-found-page.tsx`. (`placeholder-page.tsx` was **deleted in session 11** — Audit was
-  the last placeholder and no module referenced it. **All 15 routes are real screens.**)
+  the last placeholder and no module referenced it. **All 16 routes are real screens**; Deliveries
+  was added in session 14.)
 
 ### App bootstrap
 - `main.tsx`, `app/root.tsx` (QueryClient + Tooltip + Auth + Router + Toaster),
   `test/setup.ts` (jsdom polyfills for matchMedia/ResizeObserver/etc.).
 
-### End-to-end (`e2e/`, Playwright) — 63 specs total, all 15 screens
+### End-to-end (`e2e/`, Playwright) — 66 specs total, all 16 screens
+- `deliveries.spec.ts` — 3 specs (session 14, extended session 15, **read-only**): a fixed
+  long-past date is used so the spec can never collide with a register someone confirmed in the
+  workspace. It edits the first row's quantity (proving the usual cell and the saved profile are
+  untouched), checks the "changed" flag and **Only changes**, skips the row, **reloads and proves
+  the draft is restored** (including the skip), then discards it; a second spec **adds a one-off
+  product** through the dialog, proves the extra row/`1 extra product added` state and discards it;
+  the third opens the manage-regulars, set-as-usual and confirmation-review dialogs and closes them
+  **without writing**. It never confirms, so a rerun is deterministic.
 - `production.spec.ts` — 5 specs against the live stack: list + filter toolbar, search (narrow to
   one batch → empty state), slide-over detail, client-side validation with no write, and
   create-draft → reverse (write path, self-cleaning).
@@ -454,7 +482,7 @@ Sales UI could only show `#<id>` for a line. Cause: `endpoints/sales.py::decorat
 Fix: `decorate()` now zips `out.items` with `sale.items` and copies `product.name` /
 `product.unit.value` (`product` is `lazy="joined"` → no extra queries).
 Verified: `POST /api/v1/sales` → `[('Full Cream Milk','liter','1.000','62.00')]`;
-`pytest -q` → exit 0 (72 tests); `ruff check` clean.
+`pytest -q` → exit 0 (**104 tests**); `ruff check` clean.
 
 **BUG-5 (stale reads after a write) FOUND, ROOT-CAUSED & FIXED + VERIFIED** (session 3b).
 Building the payments screen exposed it: after any write, an *immediate* follow-up read returned
@@ -744,6 +772,33 @@ table rendered a `Reversed` badge — added the Show reversed filter, mirroring 
 **`backend/.gitignore` added** so the 1.7 MB live `dev.db` and all `__pycache__` output stay out of
 git.
 
+Done session 14 ✅: **Daily Delivery Register** (`/deliveries`, the 16th screen) — a date + shift
+register that pre-fills every active regular customer's usual quantity and lets the round be
+checked in seconds. Inline decimal edits (keyboard-first), per-row usual-vs-today comparison and
+**Changed** flag, **skip/restore**, search, **Only changes**, live litres + expected revenue.
+Nothing is written before **Confirm**, which opens a review dialog (totals, exceptions, note) and
+creates the register + items in one transaction; a repeated date+shift is a **409**. Edits survive
+reload in `localStorage` (`milkleger.delivery-draft.<date>.<shift>`) and are discarded on
+confirm/discard. Confirmed registers are **read-only**; admins can **Correct** them with a mandatory
+reason (in place, audited, price snapshot kept). **Manage regulars** handles permanent profiles and
+**Set as usual** is the explicit per-row permanent change (removal is soft; re-adding the same
+customer restores the saved row). The screen is a new domain (3 tables,
+migration `c08d01047fb5`) — it records the delivery, not an invoice or stock movement (see
+`PROGRESS.md §8`). 9 new unit tests (**11 files / 55 tests**) + 2 read-only E2E specs (**65/65**);
+the Audit screen was taught the 5 new actions and 2 new entity types. `tsc`/`lint` 0 errors.
+
+Done session 15 ✅: **multiple products per regular customer** — the register now has one row per
+standing product (milk + curd + paneer), so a customer can appear more than once. Rows are keyed by
+profile (or by customer+product for extras), not by customer. **Add product** inserts a one-off
+line for any customer already on the register; extras can be removed but never skipped and never
+change the saved profile. Totals are **per unit** (L / kg / pc) instead of a single litres figure;
+revenue remains one sum. The manage dialog can add a second product to the same customer+shift and
+soft-remove one product without touching the others. Drafts moved to
+`milkleger.delivery-draft.v2.<date>.<shift>` (an old v1 draft is ignored), and a draft bar now
+appears for new unsaved changes as well as restored ones. **15 unit tests / 61 total**,
+**3 delivery E2E specs / 66 total**; migration `4cd20d667592` backfills item products. `tsc`/`lint`
+0 errors. ✅
+
 Remaining, in order (all optional polish):
 
 1. **Component tests** for the two shared primitives with no direct test: `DataTable` and
@@ -754,6 +809,10 @@ Remaining, in order (all optional polish):
    mobile nav sheet opens and a dense table stays legible. Only desktop Chromium is exercised today.
 4. Optional: `manualChunks` for vendor caching (a nicety now the warning is gone); lazily mount the
    command palette / quick-entry host on demand.
+5. **Deliveries → money/stock posting** (design follow-up, not a defect): a confirmed register
+   currently records the operational delivery and expected revenue only. Creating per-customer
+   invoices and an inventory `out` movement in the same transaction would complete the loop, reusing
+   the existing reversal rules.
 
 **Run the stack (verified working) — full fresh-system guide in [`RUNNING.md`](RUNNING.md):**
 ```bash
