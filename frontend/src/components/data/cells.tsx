@@ -2,6 +2,7 @@ import * as React from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
+import { translateNode, useLanguage } from '@/lib/i18n'
 import { formatMoney, formatQty, toNumber } from '@/lib/format'
 import type { BatchStatus, DocumentStatus, MovementType } from '@/lib/api/types'
 
@@ -62,10 +63,13 @@ export function EntityCell({
   secondary?: React.ReactNode
   className?: string
 }) {
+  const { t } = useLanguage()
   return (
     <div className={cn('flex flex-col leading-tight', className)}>
       <span className="font-medium text-foreground">{primary}</span>
-      {secondary ? <span className="text-2xs text-muted-foreground">{secondary}</span> : null}
+      {secondary ? (
+        <span className="text-2xs text-muted-foreground">{translateNode(secondary, t)}</span>
+      ) : null}
     </div>
   )
 }

@@ -26,12 +26,12 @@ export const SETTING_GROUPS: SettingGroup[] = [
   {
     id: 'business',
     title: 'Business profile',
-    description: 'Identity and formatting used on invoices, reports and across the app.',
+    description: 'Your business identity and money settings.',
   },
   {
     id: 'operations',
     title: 'Operations',
-    description: 'Defaults applied when recording collections and tracking stock.',
+    description: 'Defaults for milk collection and stock.',
   },
 ]
 
@@ -101,7 +101,7 @@ export const SETTING_DEFINITIONS: SettingDefinition[] = [
     label: 'Currency',
     group: 'business',
     kind: 'select',
-    help: 'ISO code used for display across the app.',
+    help: 'Currency used across the app.',
     options: CURRENCIES,
   },
   {
@@ -109,7 +109,7 @@ export const SETTING_DEFINITIONS: SettingDefinition[] = [
     label: 'Financial year starts',
     group: 'business',
     kind: 'select',
-    help: 'First month of the financial year.',
+    help: 'First month of your financial year.',
     options: FISCAL_MONTHS,
   },
   {
@@ -117,7 +117,7 @@ export const SETTING_DEFINITIONS: SettingDefinition[] = [
     label: 'Default milk rate',
     group: 'operations',
     kind: 'money',
-    help: 'Fallback price per litre when a farmer has no rate of their own.',
+    help: 'Used when a farmer has no special rate.',
     placeholder: '42.00',
     validate: (value) => {
       if (!value.trim()) return 'Enter a rate.'
@@ -132,7 +132,7 @@ export const SETTING_DEFINITIONS: SettingDefinition[] = [
     label: 'Raw milk product',
     group: 'operations',
     kind: 'product',
-    help: 'Collections are received into this product. Choose "None" to disable stock intake.',
+    help: 'Product used for milk collections.',
     validate: (value, ctx) => {
       if (!value) return null
       return ctx.productSkus.has(value) ? null : `No product has the SKU “${value}”.`
@@ -143,7 +143,7 @@ export const SETTING_DEFINITIONS: SettingDefinition[] = [
     label: 'Low-stock alerts',
     group: 'operations',
     kind: 'boolean',
-    help: 'Highlight low-stock items on the dashboard.',
+    help: 'Show a warning when stock is low.',
   },
 ]
 

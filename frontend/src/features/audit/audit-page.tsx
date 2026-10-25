@@ -203,7 +203,6 @@ export function AuditPage() {
     <div className="space-y-4">
       <PageHeader
         title="Audit log"
-        description="An append-only record of every sign-in, money movement and stock change. Nothing here can be edited or deleted — open a row to see the recorded field-level detail."
         actions={
           isFiltered ? (
             <Button variant="outline" onClick={clearFilters}>

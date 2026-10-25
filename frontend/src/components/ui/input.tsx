@@ -1,20 +1,23 @@
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/lib/i18n'
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   invalid?: boolean
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Input(
-  { className, type = 'text', invalid, ...props },
+  { className, type = 'text', invalid, placeholder, ...props },
   ref,
 ) {
+  const { t } = useLanguage()
   return (
     <input
       ref={ref}
       type={type}
       aria-invalid={invalid || undefined}
+      placeholder={typeof placeholder === 'string' ? t(placeholder) : placeholder}
       className={cn(
         'flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm text-foreground shadow-card transition-colors',
         'placeholder:text-muted-foreground/70',
@@ -32,11 +35,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Inp
 export const Textarea = React.forwardRef<
   HTMLTextAreaElement,
   React.TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }
->(function Textarea({ className, invalid, ...props }, ref) {
+>(function Textarea({ className, invalid, placeholder, ...props }, ref) {
+  const { t } = useLanguage()
   return (
     <textarea
       ref={ref}
       aria-invalid={invalid || undefined}
+      placeholder={typeof placeholder === 'string' ? t(placeholder) : placeholder}
       className={cn(
         'flex min-h-[72px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-card',
         'placeholder:text-muted-foreground/70',

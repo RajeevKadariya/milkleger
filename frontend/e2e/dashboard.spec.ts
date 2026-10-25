@@ -35,8 +35,6 @@ test.describe('Dashboard', () => {
       await expect(page.getByText(label, { exact: true })).toBeVisible()
     }
 
-    // The header prints the as-of date the API returned.
-    await expect(page.getByText(/^Snapshot for \w+, \d{2} \w{3} \d{4}\.$/)).toBeVisible()
 
     // Hints are computed from the payload: invoice count, product/low-stock mix.
     await expect(page.getByText(/\d+ invoices? today/)).toBeVisible()

@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
+import { translateNode, useLanguage } from '@/lib/i18n'
 
 export const Dialog = DialogPrimitive.Root
 export const DialogTrigger = DialogPrimitive.Trigger
@@ -54,19 +55,27 @@ export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLD
 export const DialogTitle = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
->(function DialogTitle({ className, ...props }, ref) {
-  return <DialogPrimitive.Title ref={ref} className={cn('text-base font-semibold', className)} {...props} />
+>(function DialogTitle({ className, children, ...props }, ref) {
+  const { t } = useLanguage()
+  return (
+    <DialogPrimitive.Title ref={ref} className={cn('text-base font-semibold', className)} {...props}>
+      {translateNode(children, t)}
+    </DialogPrimitive.Title>
+  )
 })
 
 export const DialogDescription = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
->(function DialogDescription({ className, ...props }, ref) {
+>(function DialogDescription({ className, children, ...props }, ref) {
+  const { t } = useLanguage()
   return (
     <DialogPrimitive.Description
       ref={ref}
       className={cn('text-[0.8125rem] text-muted-foreground', className)}
       {...props}
-    />
+    >
+      {translateNode(children, t)}
+    </DialogPrimitive.Description>
   )
 })

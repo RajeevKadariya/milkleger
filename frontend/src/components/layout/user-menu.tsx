@@ -14,9 +14,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/lib/auth/auth-context'
 import { initials } from '@/lib/format'
+import { useLanguage } from '@/lib/i18n'
 
 export function UserMenu() {
   const { user, logout } = useAuth()
+  const { t } = useLanguage()
   const [passwordOpen, setPasswordOpen] = React.useState(false)
 
   if (!user) return null
@@ -28,7 +30,7 @@ export function UserMenu() {
           <button
             type="button"
             className="flex items-center gap-2 rounded-md p-1 pr-2 transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="Account menu"
+            aria-label={t('Account menu')}
           >
             <Avatar className="h-7 w-7">
               <AvatarFallback>{initials(user.full_name)}</AvatarFallback>
@@ -59,12 +61,12 @@ export function UserMenu() {
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => setTimeout(() => setPasswordOpen(true), 0)}>
             <KeyRound />
-            Change password
+            {t('Change password')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem destructive onSelect={() => logout()}>
             <LogOut />
-            Sign out
+            {t('Sign out')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -3,14 +3,16 @@ import { Link, useLocation } from 'react-router-dom'
 
 import { labelForPath } from '@/app/navigation'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/lib/i18n'
 
 export function Breadcrumbs({ className }: { className?: string }) {
   const { pathname } = useLocation()
+  const { t } = useLanguage()
   const segments = pathname.split('/').filter(Boolean)
 
   const crumbs = segments.map((_, index) => {
     const path = '/' + segments.slice(0, index + 1).join('/')
-    return { path, label: labelForPath(path) }
+    return { path, label: t(labelForPath(path)) }
   })
 
   return (
@@ -20,7 +22,7 @@ export function Breadcrumbs({ className }: { className?: string }) {
         className="flex items-center gap-1 rounded px-1 py-0.5 text-muted-foreground transition-colors hover:text-foreground"
       >
         <Home className="h-3.5 w-3.5" />
-        <span className="sr-only">Home</span>
+        <span className="sr-only">{t('Home')}</span>
       </Link>
       {crumbs.map((crumb, index) => {
         const last = index === crumbs.length - 1

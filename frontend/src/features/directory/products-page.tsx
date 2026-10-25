@@ -243,7 +243,6 @@ export function ProductsPage() {
     <div className="space-y-5">
       <PageHeader
         title="Products"
-        description="Your product catalogue — pricing, units, stock position and reorder levels. Create products here, then receive or adjust stock from Movement."
         actions={
           <Button onClick={openCreate}>
             <Plus />

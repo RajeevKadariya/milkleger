@@ -167,7 +167,6 @@ export function CollectionsPage() {
     <div className="space-y-5">
       <PageHeader
         title="Milk collections"
-        description="Farmer deliveries with fat/SNF, rate and payable amounts. Reversals post a compensating entry and keep history intact."
         actions={
           <Button onClick={() => openQuickEntry('milk')}>
             <Plus />
@@ -266,7 +265,7 @@ export function CollectionsPage() {
         title="Reverse this collection?"
         description={
           reversing
-            ? `${formatQty(reversing.quantity_liters)} L from ${reversing.farmer_name ?? 'farmer'} on ${formatDate(reversing.collection_date)}. This posts a compensating entry — the original is kept.`
+            ? `${formatQty(reversing.quantity_liters)} L from ${reversing.farmer_name ?? 'farmer'} on ${formatDate(reversing.collection_date)}. The original entry will be kept.`
             : undefined
         }
         confirmLabel="Reverse collection"

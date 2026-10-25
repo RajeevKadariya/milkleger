@@ -7,7 +7,7 @@
 >
 > Legend: ✅ verified done · 🟡 partial · ❌ not done · ⬜ not started · 🚫 blocked
 
-Last updated: 2026-10-23 (end of session 15)
+Last updated: 2026-10-23 (end of session 16)
 
 ---
 
@@ -18,7 +18,7 @@ traceability, expenses, reporting, RBAC and audit logging.
 
 - **Backend** — built. ✅ (verified: tests, migrations, live API; **104 tests**)
 - **Frontend** — runs ✅ and is **feature-complete and hardened**. `tsc -b`/build green (no
-  chunk-size warning), 61 unit tests pass, **66 Playwright specs pass across all 16 screens**;
+  chunk-size warning), 63 unit tests pass, **67 Playwright specs pass across all 16 screens**;
   **all 16 routes are real** (Login, Dashboard, Collections, **Deliveries**, Production,
   Inventory, Sales, Payments, Expenses, Reports, Settings, Users, Audit, Products, Customers,
   Farmers) with **0 placeholders** and route-level code-splitting. See `FRONTEND.md`.
@@ -38,7 +38,7 @@ traceability, expenses, reporting, RBAC and audit logging.
 | 6 | backend tests | ✅ | `pytest` → **104 passed** (session 15: 32 delivery tests; re-verified after BUG-4/BUG-5) |
 | 7 | frontend scaffolding (Vite/Tailwind/design system) | ✅ | toolchain + tokens + ~25 primitives + `DataTable` + shell; `tsc -b` **0 errors**, `vite build` OK |
 | 8 | frontend features wired to API | ✅ | **all 16 routes live** — Login / Dashboard / Collections / **Deliveries** / Production / Inventory / Sales / Payments / Expenses / Reports / Settings / Users / **Audit** / Products / Customers / Farmers; **0 placeholder routes** (the placeholder component itself was deleted) |
-| 9 | Vitest unit tests, Playwright E2E | ✅ | vitest **61 passing** (11 files); Playwright **66/66 passing across all 16 screens** (adds the 3 read-only delivery specs), Chromium installed |
+| 9 | Vitest unit tests, Playwright E2E | ✅ | vitest **63 passing** (12 files); Playwright **67/67 passing across all 16 screens** (adds the 3 read-only delivery specs and the language switch spec), Chromium installed |
 | 10 | docker-compose, `.env.example`, README | 🟡 | root `README.md` written in session 13; `docker-compose.yml` and `.env.example` still missing |
 | 11 | run everything, fix, verify | ✅ | backend verified end-to-end; frontend compiles/builds/runs, every screen is built, route-level **code-splitting is in place** (no chunk-size warning) and every screen has Playwright coverage. Remaining items are optional polish (see §7 / `FRONTEND.md §9`) |
 
@@ -107,8 +107,8 @@ Every list endpoint advertises `page`/`page_size`/`q` + domain filters and the u
 | `npx tsc -b` (frontend/) | ✅ **0 errors** (re-verified session 14) |
 | `npm run lint` (oxlint, incl. `e2e/`) | ✅ session 14: 0 errors |
 | `npm run build` (vite, session 12) | ✅ success, **no chunk-size warning** — 2484 modules; entry js 357.67 kB / gzip 111.26 kB (was 937.50 kB / 263.00 kB); login first paint 496.24 kB raw (entry + its only static import) |
-| `npm run test` (vitest) | ✅ session 15: **61 tests passing** (11 files) |
-| `npx playwright test` | ✅ session 15: **66/66 passing** in Chromium — **all 16 screens** (3 read-only delivery specs) |
+| `npm run test` (vitest) | ✅ session 16: **63 tests passing** (12 files) |
+| `npx playwright test` | ✅ session 16: **67/67 passing** in Chromium — **all 16 screens** (3 read-only delivery specs + language switch) |
 | live login + `/dashboard` via Vite proxy | ✅ real data (233.6 L, ₹13,683.40 sales, ₹4,220.73 GP) |
 | live Sales lifecycle (create → read → reverse → filters) | ✅ session 3 (201 / correct totals / reversed / 106 unpaid / 105 credit-posted) |
 | live Payments lifecycle (allocate → recalc → reverse → filters) | ✅ session 3b (balance 62 → 31 → 62) |
@@ -122,8 +122,9 @@ Every list endpoint advertises `page`/`page_size`/`q` + domain filters and the u
 | live Users (list/filters, 422/409/403, admin-only E2E) | ✅ session 10 — 2 seeded accounts; `POST` 422 (short password) + 409 (duplicate email) with **no write**; self-`DELETE` 409; staff `GET /users` 403; a deactivated account's login → 401; create → promote → demote → deactivate round-trip; **38/38** E2E |
 | live Audit (trail, filters, `changes` shapes, admin-only E2E) | ✅ session 11 — 25 distinct actions; page envelope ordered `id desc`; **11 distinct `entity_type` values** (so the filter is not derived from the action prefix); 3 `changes` shapes confirmed from real rows; `q` searches summary/actor/entity id; the diff spec wrote **and restored** a setting; staff blocked; **43/43** E2E |
 | live Collections / Sales write paths (create → reverse → visibility) | ✅ session 12 — `POST /milk-collections` 201 (7.777 L); reversal hidden by default, visible with **`include_reversed=true`** (this mismatch was **FRONTEND-BUG-7**, now fixed in the UI); `POST /sales` 201 (INV-202610-00xxx) then reversed; a **sellable product with 0 stock is rejected 422** (so the spec resolves a stocked one from `/inventory`); **63/63** E2E |
-| live Daily Deliveries (preview → confirm → correct) | ✅ session 14 — preview pre-filled 5 morning rows (128 L / ₹15,360); confirmed 129 L for 2026-10-22; admin correction 36→37 L with a reason → 130 L / ₹15,600, `correction_count = 1`, read-only inputs, audit rows for `delivery.confirm` / `delivery.correct`; duplicate confirm → 409, staff correction → 403 (covered by tests); **66/66** E2E. Session 15: migration applied live, multi-product preview verified (milk + curd/paneer rows, per-unit totals), three audited demo profiles added |
+| live Daily Deliveries (preview → confirm → correct) | ✅ session 14 — preview pre-filled 5 morning rows (128 L / ₹15,360); confirmed 129 L for 2026-10-22; admin correction 36→37 L with a reason → 130 L / ₹15,600, `correction_count = 1`, read-only inputs, audit rows for `delivery.confirm` / `delivery.correct`; duplicate confirm → 409, staff correction → 403 (covered by tests); **67/67** E2E. Session 15: migration applied live, multi-product preview verified (milk + curd/paneer rows, per-unit totals), three audited demo profiles added |
 | live multi-product write path | ✅ covered by the 9 new backend tests and the new read-only add-extra E2E spec (extras are drafts until confirm; no live register was changed) |
+| live language switch (session 16) | ✅ top-bar **नेपाली** switch translated nav/page titles/KPIs/settings, survived reload, then switched back to English; Playwright **67/67** |
 
 ---
 

@@ -1112,3 +1112,50 @@ assumed exactly one product (milk) per customer per shift. This session makes th
 **Not done, on purpose:** nothing committed or pushed (standing instruction: ask first);
 `scripts/package-lock.json` still left untouched pending approval; no live register was confirmed
 this session.
+
+## Session 16 — Language switch & UI simplification
+
+The brief: put a language toggle in settings, translate page names and buttons into **conversational
+Nepali** (not literal/formal Nepali), and remove feature working mechanisms and unnecessary
+user-facing detail. Existing delivery behaviour and saved defaults had to stay untouched.
+
+| # | Time | What | Result |
+|---|---|---|---|
+| 485 | 16:40 | Committed the finished multi-product delivery work **before** starting the risky language change | `802131c` (`feat: add multi-product daily delivery register`), recoverable baseline |
+| 486 | 16:45 | Added `language: 'en' \| 'ne'` to the persisted preference store (`milkleger.prefs.v1`); existing saved preferences merge to English | backward-compatible |
+| 487 | 16:50 | Wrote `frontend/src/lib/i18n.tsx`: exact-phrase English→Nepali dictionary (375 entries), count rules, `{placeholder}` interpolation, `LanguageProvider`, `useLanguage()` and `translateNode()`. No new dependency | typechecked |
+| 488 | 16:58 | Wrapped the app in `LanguageProvider` (`app/root.tsx`); set `<html lang>` from the preference | applies app-wide |
+| 489 | 17:04 | Added language controls to the top-bar **preferences popover** and a **Language** card on **Settings**; both write the same per-device preference | switch works from either place |
+| 490 | 17:12 | Taught shared primitives to translate direct string children: `Button`, `Label`, `CardTitle`/`CardDescription`, `Badge`, `EmptyState`, `Field` hint/error, `Input`/`Textarea` placeholders, dialog/sheet titles, select items, segmented options and pagination. `Button`/`Badge` also translate `title`/`aria-label` | broad coverage without touching every screen |
+| 491 | 17:20 | Translated navigation, breadcrumbs, page headers, sidebar, topbar, command palette, user menu, login, notifications, data-table toolbar/headers, dashboard KPIs, delivery summaries/table/dialog copy, settings labels/help, filters/statuses, empty/error states and the not-found page | conversational copy, e.g. `ड्यासबोर्ड`, `दूध संकलन`, `डेलिभरी`, `सेटिङ`, `परिवर्तन सेभ गर्नुहोस्` |
+| 492 | 17:28 | Simplified the interface: removed all page-level descriptions, the raw “Additional settings” key/value section and its developer copy, the technical login footer and the preferences-storage footer; shortened delivery/collection/sales mechanism notes. The delivery footer now only says a confirmed register cannot be edited | less implementation detail |
+| 493 | 17:35 | Added `src/lib/i18n.test.tsx` (English default, Nepali switch, persistence, placeholder interpolation, conversational page names) and `e2e/language.spec.ts` (switch → translated shell → reload → Settings → switch back) | **63 vitest**, **67 Playwright** |
+| 494 | 17:42 | **Debugged a stale Vite module graph:** the dev server served an old `sidebar.tsx` while newer files hot-reloaded, so navigation stayed English after the switch. Restarted Vite, then the backend with `DATABASE_URL=sqlite:///./dev.db` (the manual restart had fallen back to PostgreSQL) | live Nepali pass confirmed |
+| 495 | 18:08 | Fixed `lib/table-state.ts` so persisted table/filter state is written from an effect instead of inside a `setState` updater. This removed the “Cannot update `LanguageProvider` while rendering …” warning exposed by the new provider | vitest still green |
+| 496 | 18:12 | Verification sweep: `tsc --noEmit` 0 errors · `npm run build` OK (2491 modules) · vitest **63/63** · Playwright **67/67** · backend **104/104** · `ruff check` clean · `npm run lint` 0 errors (existing warnings only) | all green |
+| 497 | 18:22 | Updated `README.md`, `docs/PROGRESS.md` (session 16 + §9), `docs/FRONTEND.md`, `docs/PLAN.md` and this log for the language switch, simplification and new counts | docs current |
+
+**Design decisions, written down:**
+
+- **One device, one language.** Language is a presentation preference, not an account setting, so it
+  lives beside theme/density in `prefsStore` and survives reloads. The default is English, so every
+  existing test and the English flow continue unchanged.
+- **Exact dictionary, not a framework.** UI copy is short and operational; a plain English-keyed
+  dictionary plus a few count/date rules keeps the bundle small and the Nepali conversational.
+  `{placeholder}` interpolation handles computed strings like `{count} invoices today`.
+- **Translate at the primitive boundary where possible.** Buttons, labels, badges, card titles,
+  fields, dialog/sheet headings, select items and segmented controls translate direct strings, so
+  new screens get sensible coverage automatically. Dynamic or composite strings call
+  `t(text, vars)` explicitly.
+- **Do not translate data.** Customer/product names, user-entered notes and server error text are
+  left as recorded. Dates remain English because the installed `date-fns` has no Nepali locale.
+- **Remove, don’t translate, developer copy.** Page descriptions and raw settings keys were
+  implementation detail, so they were removed rather than translated.
+
+**Verification:** pytest 104/104, ruff clean, `tsc --noEmit` 0 errors, production build OK, vitest
+63/63 (12 files), Playwright 67/67 (new language spec), lint 0 errors. Live: switched to Nepali,
+checked nav/dashboard/settings/deliveries, reloaded and confirmed persistence, then switched back.
+
+**Not done, on purpose:** the language work is **uncommitted** pending the user's go-ahead;
+`scripts/package-lock.json` is still left untouched pending approval. No backend business rule was
+changed.

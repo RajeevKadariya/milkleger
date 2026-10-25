@@ -2,6 +2,7 @@ import * as React from 'react'
 
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
+import { translateNode, useLanguage } from '@/lib/i18n'
 
 export interface FieldProps {
   label?: React.ReactNode
@@ -18,6 +19,7 @@ export interface FieldProps {
  * Keeps validation presentation consistent across every form.
  */
 export function Field({ label, htmlFor, error, hint, required, className, children }: FieldProps) {
+  const { t } = useLanguage()
   const errorId = htmlFor ? `${htmlFor}-error` : undefined
   const hintId = htmlFor ? `${htmlFor}-hint` : undefined
   return (
@@ -35,11 +37,11 @@ export function Field({ label, htmlFor, error, hint, required, className, childr
       {children}
       {error ? (
         <p id={errorId} role="alert" className="text-[0.8125rem] text-destructive">
-          {error}
+          {t(error)}
         </p>
       ) : hint ? (
         <p id={hintId} className="text-[0.8125rem] text-muted-foreground">
-          {hint}
+          {translateNode(hint, t)}
         </p>
       ) : null}
     </div>

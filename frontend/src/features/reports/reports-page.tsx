@@ -51,10 +51,7 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Reports"
-        description="Read-only aggregates across procurement, production, sales, expenses and stock. Every table exports to CSV and honours the date window below."
-      />
+      <PageHeader title="Reports" />
 
       <DateRangeControl
         range={range}

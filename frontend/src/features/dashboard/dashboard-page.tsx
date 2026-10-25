@@ -13,16 +13,18 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useDashboard, useSales } from '@/lib/api/queries'
 import { formatDate, formatQty } from '@/lib/format'
 import { useMoney } from '@/lib/settings-context'
+import { useLanguage } from '@/lib/i18n'
 
 export function DashboardPage() {
   const money = useMoney()
+  const { t } = useLanguage()
   const dashboard = useDashboard()
   const recentSales = useSales({ page: 1, page_size: 6 })
 
   if (dashboard.isError) {
     return (
       <div className="space-y-5">
-        <PageHeader title="Dashboard" description="Live operational and financial snapshot." />
+        <PageHeader title="Dashboard" />
         <ErrorState error={dashboard.error} onRetry={() => dashboard.refetch()} />
       </div>
     )
@@ -32,12 +34,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Dashboard"
-        description={
-          d ? `Snapshot for ${formatDate(d.as_of, 'EEEE, dd MMM yyyy')}.` : 'Live operational and financial snapshot.'
-        }
-      />
+      <PageHeader title="Dashboard" />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {dashboard.isLoading || !d ? (
@@ -47,21 +44,24 @@ export function DashboardPage() {
             <StatCard
               label="Sales today"
               value={money(d.today.sales_total)}
-              hint={`${d.today.invoices} invoice${d.today.invoices === 1 ? '' : 's'} today`}
+              hint={t('{count} invoices today', { count: d.today.invoices })}
               icon={Banknote}
               tone="info"
             />
             <StatCard
               label="Gross profit today"
               value={money(d.profit.today_gross)}
-              hint={`Net ${money(d.profit.today_net)} after expenses`}
+              hint={t('Net {net} after expenses', { net: money(d.profit.today_net) })}
               icon={TrendingUp}
               tone="positive"
             />
             <StatCard
               label="Milk collected today"
               value={`${formatQty(d.today.milk_liters)} L`}
-              hint={`${d.today.milk_collections} collection${d.today.milk_collections === 1 ? '' : 's'} · ${money(d.today.milk_cost)} payable`}
+              hint={t('{count} collections · {cost} payable', {
+                count: d.today.milk_collections,
+                cost: money(d.today.milk_cost),
+              })}
               icon={Droplets}
               tone="default"
             />
@@ -82,7 +82,10 @@ export function DashboardPage() {
             <StatCard
               label="Inventory value"
               value={money(d.inventory.stock_value)}
-              hint={`${d.inventory.products} products · ${d.inventory.low_stock_count} low`}
+              hint={t('{count} products · {low} low', {
+                count: d.inventory.products,
+                low: d.inventory.low_stock_count,
+              })}
               icon={Boxes}
               tone="default"
             />
@@ -128,7 +131,7 @@ export function DashboardPage() {
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle>Top debtors</CardTitle>
             <Button asChild variant="link" size="sm" className="h-auto p-0">
-              <Link to="/customers">View all</Link>
+              <Link to="/customers">{t('View all')}</Link>
             </Button>
           </CardHeader>
           <CardContent>
@@ -163,7 +166,7 @@ export function DashboardPage() {
         <CardHeader className="flex-row items-center justify-between space-y-0">
           <CardTitle>Recent sales</CardTitle>
           <Button asChild variant="link" size="sm" className="h-auto p-0">
-            <Link to="/sales">Open sales</Link>
+            <Link to="/sales">{t('Open sales')}</Link>
           </Button>
         </CardHeader>
         <CardContent className="p-0">
@@ -177,11 +180,11 @@ export function DashboardPage() {
             <table className="w-full text-[0.8125rem]">
               <thead className="border-y border-border bg-muted/50 text-2xs uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <th className="px-5 py-2 text-left font-semibold">Invoice</th>
-                  <th className="px-5 py-2 text-left font-semibold">Customer</th>
-                  <th className="px-5 py-2 text-left font-semibold">Date</th>
-                  <th className="px-5 py-2 text-right font-semibold">Total</th>
-                  <th className="px-5 py-2 text-right font-semibold">Balance</th>
+                  <th className="px-5 py-2 text-left font-semibold">{t('Invoice')}</th>
+                  <th className="px-5 py-2 text-left font-semibold">{t('Customer')}</th>
+                  <th className="px-5 py-2 text-left font-semibold">{t('Date')}</th>
+                  <th className="px-5 py-2 text-right font-semibold">{t('Total')}</th>
+                  <th className="px-5 py-2 text-right font-semibold">{t('Balance')}</th>
                 </tr>
               </thead>
               <tbody>

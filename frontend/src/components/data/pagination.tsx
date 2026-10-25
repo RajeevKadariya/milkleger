@@ -9,6 +9,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/lib/i18n'
 
 export function Pagination({
   page,
@@ -27,6 +28,7 @@ export function Pagination({
   onPageSizeChange: (size: number) => void
   className?: string
 }) {
+  const { language, t } = useLanguage()
   const start = total === 0 ? 0 : (page - 1) * pageSize + 1
   const end = Math.min(page * pageSize, total)
   const canPrev = page > 1
@@ -46,7 +48,7 @@ export function Pagination({
           <span className="tnum font-medium text-foreground">{total.toLocaleString()}</span>
         </p>
         <div className="hidden items-center gap-2 sm:flex">
-          <span className="text-[0.8125rem] text-muted-foreground">Rows</span>
+          <span className="text-[0.8125rem] text-muted-foreground">{t('Rows')}</span>
           <Select value={String(pageSize)} onValueChange={(v) => onPageSizeChange(Number(v))}>
             <SelectTrigger className="h-8 w-[4.5rem]" aria-label="Rows per page">
               <SelectValue />
@@ -64,8 +66,17 @@ export function Pagination({
 
       <div className="flex items-center gap-1.5">
         <p className="mr-2 text-[0.8125rem] text-muted-foreground">
-          Page <span className="tnum font-medium text-foreground">{page}</span> of{' '}
-          <span className="tnum font-medium text-foreground">{Math.max(pages, 1)}</span>
+          {language === 'ne' ? (
+            <>
+              पृष्ठ <span className="tnum font-medium text-foreground">{page}</span> /{' '}
+              <span className="tnum font-medium text-foreground">{Math.max(pages, 1)}</span>
+            </>
+          ) : (
+            <>
+              Page <span className="tnum font-medium text-foreground">{page}</span> of{' '}
+              <span className="tnum font-medium text-foreground">{Math.max(pages, 1)}</span>
+            </>
+          )}
         </p>
         <Button
           variant="outline"

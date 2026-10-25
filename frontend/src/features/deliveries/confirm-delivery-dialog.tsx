@@ -58,8 +58,7 @@ export function ConfirmDeliveryDialog({
             Confirm {shift} deliveries for {formatDate(date)}
           </DialogTitle>
           <DialogDescription>
-            Saving creates one confirmed register for this date and shift. Later changes need an
-            administrator correction, which is recorded in the audit log.
+            Check today&apos;s deliveries before saving.
           </DialogDescription>
         </DialogHeader>
 

@@ -24,11 +24,13 @@ import { formatMoney } from '@/lib/format'
 import { useDebounced } from '@/lib/hooks'
 import { useHotkey } from '@/lib/hotkeys'
 import { prefsStore } from '@/lib/prefs'
+import { translateNode, useLanguage } from '@/lib/i18n'
 
 export function CommandPalette() {
   const { commandOpen, setCommandOpen, openQuickEntry } = useUI()
   const navigate = useNavigate()
   const { isAdmin } = useAuth()
+  const { t } = useLanguage()
   const prefs = prefsStore.use()
 
   const [query, setQuery] = React.useState('')
@@ -100,7 +102,7 @@ export function CommandPalette() {
           <Command.Input
             value={query}
             onValueChange={setQuery}
-            placeholder="Search actions, customers, farmers, products…"
+            placeholder={t('Search actions, customers, farmers, products…')}
             className="h-11 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground/70"
           />
           <kbd className="rounded border border-border bg-muted px-1.5 font-mono text-2xs text-muted-foreground">
@@ -109,11 +111,11 @@ export function CommandPalette() {
         </div>
         <Command.List className="max-h-[24rem] overflow-y-auto p-1.5">
           <Command.Empty className="px-3 py-6 text-center text-[0.8125rem] text-muted-foreground">
-            No matches found.
+            {t('No matches found.')}
           </Command.Empty>
 
           <Command.Group
-            heading="Quick actions"
+            heading={t('Quick actions')}
             className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground"
           >
             <PaletteItem icon={Boxes} onSelect={() => run(() => openQuickEntry('milk'))}>
@@ -164,7 +166,7 @@ export function CommandPalette() {
           {canSearch ? (
             <>
               <EntityGroup
-                heading="Customers"
+                heading={t('Customers')}
                 icon={Users}
                 loading={customers.isFetching}
                 items={(customers.data?.items ?? []).map((c) => ({
@@ -175,7 +177,7 @@ export function CommandPalette() {
                 }))}
               />
               <EntityGroup
-                heading="Farmers"
+                heading={t('Farmers')}
                 icon={Users}
                 loading={farmers.isFetching}
                 items={(farmers.data?.items ?? []).map((f) => ({
@@ -186,7 +188,7 @@ export function CommandPalette() {
                 }))}
               />
               <EntityGroup
-                heading="Products"
+                heading={t('Products')}
                 icon={Package}
                 loading={products.isFetching}
                 items={(products.data?.items ?? []).map((p) => ({
@@ -208,7 +210,7 @@ export function CommandPalette() {
           ) : null}
 
           <Command.Group
-            heading="Go to"
+            heading={t('Go to')}
             className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground"
           >
             {navItems.map((item) => (
@@ -218,7 +220,7 @@ export function CommandPalette() {
                 shortcut={item.path === '/' ? 'G H' : undefined}
                 onSelect={() => run(() => navigate(item.path))}
               >
-                {item.label}
+                {t(item.label)}
               </PaletteItem>
             ))}
           </Command.Group>
@@ -239,13 +241,14 @@ function PaletteItem({
   onSelect: () => void
   shortcut?: string
 }) {
+  const { t } = useLanguage()
   return (
     <Command.Item
       onSelect={onSelect}
       className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-[0.8125rem] text-foreground data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
     >
       <Icon className="h-4 w-4 text-muted-foreground" />
-      <span className="flex-1">{children}</span>
+      <span className="flex-1">{translateNode(children, t)}</span>
       {shortcut ? <CommandIcon className="h-3 w-3 text-muted-foreground/60" /> : null}
     </Command.Item>
   )
@@ -262,10 +265,11 @@ function EntityGroup({
   items: Array<{ id: string; label: string; hint?: string; onSelect: () => void }>
   loading: boolean
 }) {
+  const { t } = useLanguage()
   if (!items.length) return null
   return (
     <Command.Group
-      heading={`${heading}${loading ? ' · searching…' : ''}`}
+      heading={`${heading}${loading ? ` · ${t('searching…')}` : ''}`}
       className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground"
     >
       {items.map((item) => (

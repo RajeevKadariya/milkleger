@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react'
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
+import { translateNode, useLanguage } from '@/lib/i18n'
 
 export const buttonVariants = cva(
   'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
@@ -46,6 +47,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
   { className, variant, size, asChild = false, loading = false, disabled, children, ...props },
   ref,
 ) {
+  const { t } = useLanguage()
+  const content = translateNode(children, t)
+  const ariaLabel =
+    typeof props['aria-label'] === 'string' ? t(props['aria-label']) : props['aria-label']
+  const title = typeof props.title === 'string' ? t(props.title) : props.title
   const Comp = asChild ? Slot : 'button'
   return (
     <Comp
@@ -54,14 +60,16 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
+      aria-label={ariaLabel}
+      title={title}
     >
       {loading ? (
         <>
           <Loader2 className="animate-spin" aria-hidden />
-          {children}
+          {content}
         </>
       ) : (
-        children
+        content
       )}
     </Comp>
   )

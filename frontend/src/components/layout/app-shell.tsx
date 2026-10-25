@@ -6,13 +6,15 @@ import { BrandMark, Sidebar, SidebarNav } from '@/components/layout/sidebar'
 import { Topbar } from '@/components/layout/topbar'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { QuickEntryHost } from '@/features/quick-entry/quick-entry-host'
+import { useLanguage } from '@/lib/i18n'
 
 function MobileNav() {
   const { mobileNavOpen, setMobileNavOpen } = useUI()
+  const { t } = useLanguage()
   return (
     <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
       <SheetContent side="left" width="max-w-[16rem]" className="bg-sidebar p-0">
-        <SheetTitle className="sr-only">Navigation</SheetTitle>
+        <SheetTitle className="sr-only">{t('Navigation')}</SheetTitle>
         <div className="flex h-14 items-center border-b border-sidebar-border px-3">
           <BrandMark />
         </div>

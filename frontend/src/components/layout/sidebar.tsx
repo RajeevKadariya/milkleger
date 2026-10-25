@@ -6,8 +6,10 @@ import { useAuth } from '@/lib/auth/auth-context'
 import { prefsStore } from '@/lib/prefs'
 import { Tooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/lib/i18n'
 
 export function BrandMark({ collapsed }: { collapsed?: boolean }) {
+  const { t } = useLanguage()
   return (
     <div className="flex items-center gap-2.5 overflow-hidden">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
@@ -16,7 +18,7 @@ export function BrandMark({ collapsed }: { collapsed?: boolean }) {
       {!collapsed ? (
         <span className="flex flex-col leading-none">
           <span className="text-sm font-semibold tracking-tight text-sidebar-foreground">MilkLedger</span>
-          <span className="text-2xs text-sidebar-muted">Dairy operations</span>
+          <span className="text-2xs text-sidebar-muted">{t('Dairy operations')}</span>
         </span>
       ) : null}
     </div>
@@ -80,6 +82,7 @@ export function SidebarNav({
   onNavigate?: () => void
 }) {
   const { isAdmin } = useAuth()
+  const { t } = useLanguage()
   const items = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin)
 
   return (
@@ -91,7 +94,7 @@ export function SidebarNav({
           <div key={group} className="flex flex-col gap-0.5">
             {!collapsed ? (
               <p className="px-2.5 pb-1 text-2xs font-semibold uppercase tracking-wider text-sidebar-muted/70">
-                {group}
+                {t(group)}
               </p>
             ) : (
               <div className="mx-auto my-1 h-px w-6 bg-sidebar-border" aria-hidden />
@@ -101,7 +104,7 @@ export function SidebarNav({
                 key={item.path}
                 to={item.path}
                 end={item.path === '/'}
-                label={item.label}
+                label={t(item.label)}
                 icon={item.icon}
                 collapsed={collapsed}
                 onNavigate={onNavigate}
@@ -116,6 +119,7 @@ export function SidebarNav({
 
 export function Sidebar() {
   const prefs = prefsStore.use()
+  const { t } = useLanguage()
   const collapsed = prefs.sidebarCollapsed
 
   return (
@@ -139,11 +143,11 @@ export function Sidebar() {
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             collapsed && 'justify-center px-0',
           )}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={t(collapsed ? 'Expand sidebar' : 'Collapse sidebar')}
+          title={t(collapsed ? 'Expand sidebar' : 'Collapse sidebar')}
         >
           {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
-          {!collapsed ? <span>Collapse</span> : null}
+          {!collapsed ? <span>{t('Collapse')}</span> : null}
         </button>
       </div>
     </aside>

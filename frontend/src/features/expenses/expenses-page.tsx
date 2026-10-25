@@ -191,7 +191,6 @@ export function ExpensesPage() {
     <div className="space-y-5">
       <PageHeader
         title="Expenses"
-        description="Operating spend by category. Reversals keep the original entry and mark it as reversed, so the audit trail is never lost."
         actions={
           <Button onClick={openCreate}>
             <Plus />

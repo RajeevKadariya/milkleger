@@ -4,18 +4,16 @@ import * as React from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { ComboboxOption } from '@/components/ui/combobox'
-import { Field } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import {
   SETTING_DEFINITIONS,
   SETTING_GROUPS,
   computeChanges,
-  definitionFor,
   settingsToMap,
   validateSetting,
 } from '@/features/settings/constants'
 import { SettingField } from '@/features/settings/setting-field'
 import type { Setting } from '@/lib/api/types'
+import { useLanguage } from '@/lib/i18n'
 
 export interface SettingsFormProps {
   settings: Setting[]
@@ -40,21 +38,14 @@ export function SettingsForm({
   saving,
   onSave,
 }: SettingsFormProps) {
+  const { t } = useLanguage()
   const initial = React.useMemo(() => settingsToMap(settings), [settings])
   const [draft, setDraft] = React.useState<Record<string, string>>(initial)
-
-  const unknownKeys = React.useMemo(
-    () => settings.map((setting) => setting.key).filter((key) => !definitionFor(key)),
-    [settings],
-  )
 
   const errors: Record<string, string> = {}
   for (const definition of SETTING_DEFINITIONS) {
     const message = validateSetting(definition, draft[definition.key] ?? '', { productSkus })
     if (message) errors[definition.key] = message
-  }
-  for (const key of unknownKeys) {
-    if ((draft[key] ?? '').length > 2000) errors[key] = 'Keep it under 2000 characters.'
   }
 
   const changes = computeChanges(draft, initial)
@@ -70,8 +61,7 @@ export function SettingsForm({
         <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-muted/40 px-3 py-2">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <p className="text-[0.8125rem] text-muted-foreground">
-            Only administrators can change these settings. The current configuration is shown
-            read-only.
+            {t('Only administrators can change these settings. The current configuration is shown read-only.')}
           </p>
         </div>
       ) : null}
@@ -80,7 +70,7 @@ export function SettingsForm({
         <Card key={group.id}>
           <CardHeader>
             <CardTitle>{group.title}</CardTitle>
-            <CardDescription>{group.description}</CardDescription>
+            {group.description ? <CardDescription>{group.description}</CardDescription> : null}
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             {SETTING_DEFINITIONS.filter((definition) => definition.group === group.id).map(
@@ -100,44 +90,14 @@ export function SettingsForm({
         </Card>
       ))}
 
-      {unknownKeys.length ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Additional settings</CardTitle>
-            <CardDescription>
-              Keys added outside the standard set, stored as plain text.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            {unknownKeys.map((key) => (
-              <Field
-                key={key}
-                label={key}
-                htmlFor={`setting-${key}`}
-                error={errors[key]}
-                hint={settings.find((setting) => setting.key === key)?.description ?? undefined}
-              >
-                <Input
-                  id={`setting-${key}`}
-                  value={draft[key] ?? ''}
-                  disabled={disabled}
-                  invalid={Boolean(errors[key])}
-                  onChange={(event) => update(key, event.target.value)}
-                />
-              </Field>
-            ))}
-          </CardContent>
-        </Card>
-      ) : null}
-
       {!disabled ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-card">
           <p className="text-[0.8125rem] text-muted-foreground" role="status">
             {hasErrors
-              ? 'Fix the highlighted fields to save.'
+              ? t('Fix the highlighted fields to save.')
               : dirty
-                ? `${changes.length} unsaved ${changes.length === 1 ? 'change' : 'changes'}`
-                : 'All changes saved.'}
+                ? t(`${changes.length} unsaved ${changes.length === 1 ? 'change' : 'changes'}`)
+                : t('All changes saved.')}
           </p>
           <div className="flex items-center gap-2">
             <Button variant="ghost" disabled={!dirty || saving} onClick={() => setDraft(initial)}>

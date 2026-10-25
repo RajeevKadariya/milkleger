@@ -181,7 +181,6 @@ export function FarmersPage() {
     <div className="space-y-5">
       <PageHeader
         title="Farmers"
-        description="Milk suppliers — collection rates, payable balances and statements. Open a farmer to see their collections, ledger and payouts."
         actions={
           <Button onClick={openCreate}>
             <Plus />

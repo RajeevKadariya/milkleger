@@ -64,7 +64,7 @@ test.describe('Settings (administrator)', () => {
   test('lists the product catalogue in the raw-milk picker', async ({ page }) => {
     await page.getByRole('combobox', { name: 'Raw milk product' }).click()
 
-    await expect(page.getByRole('option', { name: /none — disable stock intake/i })).toBeVisible()
+    await expect(page.getByRole('option', { name: /^None$/i })).toBeVisible()
     await expect(page.getByRole('option').nth(1)).toBeVisible()
 
     await page.keyboard.press('Escape')

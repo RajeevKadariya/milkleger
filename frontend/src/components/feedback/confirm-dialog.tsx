@@ -75,7 +75,7 @@ export function ConfirmDialog({
               label={reasonLabel}
               htmlFor="confirm-reason"
               error={touched && !reasonValid ? `Enter at least ${minReasonLength} characters.` : undefined}
-              hint={`At least ${minReasonLength} characters — recorded in the audit log.`}
+              hint={`At least ${minReasonLength} characters.`}
             >
               <Input
                 id="confirm-reason"

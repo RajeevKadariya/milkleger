@@ -3,10 +3,23 @@ import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
+import { translateNode, useLanguage } from '@/lib/i18n'
 
 export const Select = SelectPrimitive.Root
 export const SelectGroup = SelectPrimitive.Group
-export const SelectValue = SelectPrimitive.Value
+
+export function SelectValue({
+  placeholder,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Value>) {
+  const { t } = useLanguage()
+  return (
+    <SelectPrimitive.Value
+      {...props}
+      placeholder={typeof placeholder === 'string' ? t(placeholder) : placeholder}
+    />
+  )
+}
 
 export const SelectTrigger = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Trigger>,
@@ -73,6 +86,7 @@ export const SelectItem = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
 >(function SelectItem({ className, children, ...props }, ref) {
+  const { t } = useLanguage()
   return (
     <SelectPrimitive.Item
       ref={ref}
@@ -89,16 +103,26 @@ export const SelectItem = React.forwardRef<
           <Check className="h-4 w-4 text-primary" />
         </SelectPrimitive.ItemIndicator>
       </span>
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      <SelectPrimitive.ItemText>{translateNode(children, t)}</SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
   )
 })
 
-export function SelectLabel({ className, ...props }: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>) {
+export function SelectLabel({
+  className,
+  children,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>) {
+  const { t } = useLanguage()
   return (
     <SelectPrimitive.Label
-      className={cn('px-2 py-1.5 text-2xs font-medium uppercase tracking-wide text-muted-foreground', className)}
+      className={cn(
+        'px-2 py-1.5 text-2xs font-medium uppercase tracking-wide text-muted-foreground',
+        className,
+      )}
       {...props}
-    />
+    >
+      {translateNode(children, t)}
+    </SelectPrimitive.Label>
   )
 }

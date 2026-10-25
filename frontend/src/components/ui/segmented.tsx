@@ -1,6 +1,7 @@
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
+import { translateNode, useLanguage } from '@/lib/i18n'
 
 export interface SegmentedOption<T extends string> {
   value: T
@@ -24,10 +25,11 @@ export function Segmented<T extends string>({
   className?: string
   'aria-label'?: string
 }) {
+  const { t } = useLanguage()
   return (
     <div
       role="radiogroup"
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ? t(ariaLabel) : undefined}
       className={cn(
         'inline-flex items-center gap-0.5 rounded-lg border border-border bg-muted/60 p-0.5',
         className,
@@ -41,7 +43,7 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={active}
-            title={opt.title}
+            title={typeof opt.title === 'string' ? t(opt.title) : opt.title}
             onClick={() => onChange(opt.value)}
             className={cn(
               'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors',
@@ -53,7 +55,7 @@ export function Segmented<T extends string>({
             )}
           >
             {opt.icon}
-            {opt.label}
+            {translateNode(opt.label, t)}
           </button>
         )
       })}

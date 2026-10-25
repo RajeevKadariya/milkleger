@@ -187,7 +187,6 @@ export function UsersPage() {
     <div className="space-y-5">
       <PageHeader
         title="Users"
-        description="Who can sign in, and with what rights. Accounts are never deleted — deactivating one blocks sign-in but keeps its history; reactivate it from the edit dialog."
         actions={
           <Button onClick={openCreate}>
             <Plus />

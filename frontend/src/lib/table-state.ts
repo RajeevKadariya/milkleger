@@ -16,25 +16,28 @@ export function usePersistentTableState(tableId: string, initial?: Partial<Table
   const first = React.useRef({ ...DEFAULT, ...initial, ...stored })
 
   const [state, setState] = React.useState<TableState>(first.current)
+  const mounted = React.useRef(false)
 
-  const update = React.useCallback(
-    (patch: Partial<TableState>) => {
-      setState((prev) => {
-        const next = { ...prev, ...patch }
-        prefsStore.set((p) => ({
-          ...p,
-          tableState: { ...p.tableState, [tableId]: next },
-        }))
-        return next
-      })
-    },
-    [tableId],
-  )
+  React.useEffect(() => {
+    // Persist outside the render phase so the preference store is never asked
+    // to update while a table is rendering.
+    if (!mounted.current) {
+      mounted.current = true
+      return
+    }
+    prefsStore.set((p) => ({
+      ...p,
+      tableState: { ...p.tableState, [tableId]: state },
+    }))
+  }, [state, tableId])
+
+  const update = React.useCallback((patch: Partial<TableState>) => {
+    setState((prev) => ({ ...prev, ...patch }))
+  }, [])
 
   const reset = React.useCallback(() => {
     setState(DEFAULT)
-    prefsStore.set((p) => ({ ...p, tableState: { ...p.tableState, [tableId]: DEFAULT } }))
-  }, [tableId])
+  }, [])
 
   return { state, update, reset }
 }
@@ -50,27 +53,25 @@ export function usePersistentFilters<T extends Record<string, string | number | 
   const stored = prefsStore.get().tableState[`filters:${key}`] as T | undefined
   const first = React.useRef({ ...initial, ...stored })
   const [filters, setFilters] = React.useState<T>(first.current)
+  const mounted = React.useRef(false)
 
-  const update = React.useCallback(
-    (patch: Partial<T>) => {
-      setFilters((prev) => {
-        const next = { ...prev, ...patch }
-        prefsStore.set((p) => ({
-          ...p,
-          tableState: { ...p.tableState, [`filters:${key}`]: next },
-        }))
-        return next
-      })
-    },
-    [key],
-  )
+  React.useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true
+      return
+    }
+    prefsStore.set((p) => ({
+      ...p,
+      tableState: { ...p.tableState, [`filters:${key}`]: filters },
+    }))
+  }, [filters, key])
+
+  const update = React.useCallback((patch: Partial<T>) => {
+    setFilters((prev) => ({ ...prev, ...patch }))
+  }, [])
 
   const reset = React.useCallback(() => {
     setFilters(initial)
-    prefsStore.set((p) => ({
-      ...p,
-      tableState: { ...p.tableState, [`filters:${key}`]: initial },
-    }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 

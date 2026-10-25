@@ -80,8 +80,9 @@ A good five-minute tour: sign in, open **Collections** and add one, then **Produ
 
 Keyboard: **Ctrl-K** (⌘-K on a Mac) opens the command palette — jump to any screen, search
 customers/farmers/products, or start a new collection, sale, payment, expense, production batch or
-stock adjustment without leaving the keyboard. Theme (light / dark / system) and table density are
-behind the **gear icon** in the top bar, and both persist across sessions.
+stock adjustment without leaving the keyboard. Theme (light / dark / system), language
+(English / नेपाली) and table density are behind the **gear icon** in the top bar, and all three
+persist across sessions.
 
 API documentation (interactive): **<http://127.0.0.1:8010/docs>**.
 
@@ -147,15 +148,15 @@ docs/               plan, progress, architecture notes, runbook, action log
 # backend
 cd backend && source .venv/bin/activate
 export DATABASE_URL="sqlite:///./dev.db" SECRET_KEY=dev-secret-key
-pytest -q                       # 94 tests
+pytest -q                       # 104 tests
 ruff check app                   # lint
 
 # frontend
 cd frontend
 npm run lint                     # oxlint
-npm run test                     # vitest (55 tests)
+npm run test                     # vitest (63 tests)
 npm run build                    # type-check + production build
-npm run e2e                      # Playwright — needs the stack running (65 tests)
+npm run e2e                      # Playwright — needs the stack running (67 tests)
 ```
 
 ---
@@ -181,4 +182,6 @@ npm run e2e                      # Playwright — needs the stack running (65 te
 - **No container or deployment config yet** — no `Dockerfile` / `docker-compose.yml`.
 - The UI is verified in **desktop Chromium** (Playwright); it is responsive but not yet tested
   automatically on phones.
-- Formatted for **Indian dairy operations**: litres, ₹ amounts, morning/evening shifts.
+- Formatted for **Indian dairy operations**: litres, ₹ amounts, morning/evening shifts. The interface
+can be switched between **English and conversational Nepali** from the top-bar preferences or
+**Settings → Language**.

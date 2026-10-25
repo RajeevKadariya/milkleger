@@ -166,7 +166,6 @@ export function PaymentsPage() {
     <div className="space-y-5">
       <PageHeader
         title="Payments"
-        description="Customer receipts, allocated to an invoice or held on account. Reversing a receipt un-allocates it and restores the customer balance."
         actions={
           <Button onClick={() => openQuickEntry('payment')}>
             <Plus />

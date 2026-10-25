@@ -7,12 +7,14 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/lib/auth/auth-context'
 import { useApplyPreferences } from '@/lib/theme'
+import { useLanguage } from '@/lib/i18n'
 
 const DEMO = { admin: { email: 'admin@milkleger.app', password: 'Admin@12345' } }
 
 export function LoginPage() {
   useApplyPreferences()
   const { login, isAuthenticated } = useAuth()
+  const { t } = useLanguage()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
 
@@ -33,7 +35,7 @@ export function LoginPage() {
       setError(
         err instanceof Error && err.message
           ? err.message
-          : 'Sign-in failed. Check your email and password.',
+          : t('Sign-in failed. Check your email and password.'),
       )
     } finally {
       setSubmitting(false)
@@ -54,9 +56,7 @@ export function LoginPage() {
         </div>
         <div className="space-y-6">
           <h1 className="text-2xl font-semibold leading-tight tracking-tight text-sidebar-foreground">
-            Run the whole dairy,
-            <br />
-            from gate to ledger.
+            {t('Run the whole dairy, from gate to ledger.')}
           </h1>
           <ul className="space-y-3">
             {[
@@ -67,14 +67,11 @@ export function LoginPage() {
             ].map((line) => (
               <li key={line} className="flex items-start gap-2.5 text-[0.8125rem] text-sidebar-muted">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <span>{line}</span>
+                <span>{t(line)}</span>
               </li>
             ))}
           </ul>
         </div>
-        <p className="text-2xs text-sidebar-muted/70">
-          Exact decimal accounting · concurrency-safe inventory · full audit trail
-        </p>
       </aside>
 
       {/* Form panel */}
@@ -87,9 +84,9 @@ export function LoginPage() {
             <span className="text-base font-semibold tracking-tight">MilkLedger</span>
           </div>
 
-          <h2 className="text-lg font-semibold tracking-tight">Sign in</h2>
+          <h2 className="text-lg font-semibold tracking-tight">{t('Sign in')}</h2>
           <p className="mt-1 text-[0.8125rem] text-muted-foreground">
-            Use your workspace credentials to continue.
+            {t('Use your workspace credentials to continue.')}
           </p>
 
           <form onSubmit={onSubmit} className="mt-6 space-y-4">
@@ -136,7 +133,7 @@ export function LoginPage() {
 
           <div className="mt-6 rounded-lg border border-dashed border-border bg-muted/40 p-3">
             <p className="text-2xs font-medium uppercase tracking-wide text-muted-foreground">
-              Demo workspace
+              {t('Demo workspace')}
             </p>
             <p className="mt-1 text-[0.8125rem] text-muted-foreground">
               admin@milkleger.app · Admin@12345
@@ -152,7 +149,7 @@ export function LoginPage() {
                 setError(null)
               }}
             >
-              Fill demo credentials
+              {t('Fill demo credentials')}
             </Button>
           </div>
         </div>

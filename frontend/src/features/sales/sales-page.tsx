@@ -162,7 +162,6 @@ export function SalesPage() {
     <div className="space-y-5">
       <PageHeader
         title="Sales"
-        description="Invoices with cash/credit terms, discounts and stock movements. Reversals restore inventory and post a compensating ledger entry."
         actions={
           <Button onClick={() => openQuickEntry('sale')}>
             <Plus />
@@ -252,7 +251,7 @@ export function SalesPage() {
         title="Reverse this invoice?"
         description={
           reversing
-            ? `${reversing.invoice_number} · ${formatMoney(reversing.total)} for ${reversing.customer_name ?? 'customer'}. Stock is returned to inventory and a compensating entry is posted — the original invoice is kept.`
+            ? `${reversing.invoice_number} · ${formatMoney(reversing.total)} for ${reversing.customer_name ?? 'customer'}. The stock will be returned and the original invoice kept.`
             : undefined
         }
         confirmLabel="Reverse invoice"

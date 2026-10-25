@@ -1,24 +1,25 @@
 # MilkLedger — Progress & Handoff
 
-Last updated: 2026-10-23 (session 15)
+Last updated: 2026-10-23 (session 16)
 Backend root: `backend/` · Frontend root: `frontend/` · Docs: `docs/`
 
 > **Resume here (next session).** Backend and frontend are **complete**: all **16 routes are real
 > screens** (no placeholders), route-level code-splitting is in place, and **all 16 screens are
-> covered by Playwright** — **66/66 specs pass**. New in session 14: the **Daily Delivery
+> covered by Playwright** — **67/67 specs pass**. New in session 14: the **Daily Delivery
 > Register** (`/deliveries`); extended in session 15 so a regular can receive **several products
-> per shift** (milk + curd + paneer), plus **one-off extras**. The only items left are optional
-> polish: a component test for `DataTable`/`ConfirmDialog`, the long-standing `FRONTEND-BUG-1`
-> (cmdk props), and backend hygiene. Full detail in §7 and §8.
+> per shift** (milk + curd + paneer), plus **one-off extras**. Session 16 adds an **English /
+> conversational Nepali** interface switch and removes developer-facing copy. The only items left
+> are optional polish: a component test for `DataTable`/`ConfirmDialog`, the long-standing
+> `FRONTEND-BUG-1` (cmdk props), and backend hygiene. Full detail in §7 and §8.
 > **Start the whole stack with one command: `./run.sh`** (see `RUNNING.md → Quick start`; add
 > `--fresh` for a clean DB). Inspect the database with `scripts/db.sh` (nothing to install).
-> The dev stack (backend `:8010`, Vite `:5173`) **is running** (session 15); `./run.sh` reuses it.
+> The dev stack (backend `:8010`, Vite `:5173`) **is running** (session 16); `./run.sh` reuses it.
 >
 > ⚠️ **The directory IS a git repository** (`git init` was run by the user; branch `master`), and on
 > the user's instruction the work is now **committed and pushed to a private remote**:
-> <https://github.com/RajeevKadariya/milkleger> (3 commits, nothing else staged). See §0. The
-> session-13 and session-14 files are **uncommitted** — the standing instruction is to commit only
-> when asked. Session 15 (multi-product deliveries) is also uncommitted.
+> <https://github.com/RajeevKadariya/milkleger> (5 commits; working tree has the uncommitted session-16 language work). See §0. The
+> session-13 and session-14 files were committed in `802131c`; the **session-16 language work is
+> uncommitted** — the standing instruction is to commit only when asked.
 
 > Everything marked ✅ was confirmed by **running a command**. Anything not run is marked
 > 🟡 (written, unverified) or ❌ (not done). See `FRONTEND.md` for the deep frontend detail.
@@ -31,25 +32,24 @@ Backend root: `backend/` · Frontend root: `frontend/` · Docs: `docs/`
   "sure lets commit it to a private repo for now" was the authorisation; before it, **no git write
   command had ever been run** by this workstream. Now: branch `master` tracking
   `origin` → <https://github.com/RajeevKadariya/milkleger> (**PRIVATE**, verified via
-  `gh repo view --json visibility`), **3 commits**, 255 files tracked, working tree clean apart from
-  one deliberately-excluded stray file (below).
+  `gh repo view --json visibility`), **5 commits**, 275 files tracked, with the session-16 language
+  work and one deliberately-excluded stray file (below) uncommitted.
   | Commit | Scope |
   |---|---|
   | `2f6a56f` | `backend/` — FastAPI dairy ERP API (83 files) |
   | `a8e863e` | `frontend/` — React + Vite client (164 files) |
   | `724693e` | `docs/`, `IMPLEMENTATION_PLAN.md`, `FRONTEND-PLANS.md`, `scripts/reinit.sh` (8 files) |
-  It was **split into three area commits** rather than one initial import, so the history is
-  reviewable and bisectable; the docs commit records the state *before* the commit itself, with the
-  remote recorded in the follow-up commit.
+  | `802131c` | multi-product daily delivery register + runbook/README/docs updates |
+  It was **split into area commits** rather than one initial import, so the history is reviewable
+  and bisectable; the docs commits record the state at each handoff.
 - **Excluded on purpose:** `scripts/package-lock.json` — an 86-byte npm artifact
   (`{"name":"scripts","packages":{}}`) with **no `package.json`** beside it, created on 2026-10-16
   07:22. It is junk rather than project state, so it was left **untracked** instead of being put in
   history. Delete it if you agree; nothing depends on it.
-- **Uncommitted since session 13** (added on the user's request, not yet committed — the last
-  instruction was *"lets commit it to a private repo for now"*, so nothing is committed without
-  asking): `run.sh` (the one-command entry point), `README.md` (the user-facing front page),
-  `scripts/db.sh` + `scripts/db.py` (read-only database inspector), and a root `.gitignore` that
-  ignores `.run/` (API/Vite logs).
+- **Session 13 files were committed** in `802131c`: `run.sh`, `README.md`, `scripts/db.sh` +
+  `scripts/db.py`, and the root `.gitignore`. **Uncommitted since session 16:** the language
+  provider/dictionary, preference field, language controls, translated primitives/pages, new
+  unit/E2E tests, and these docs. Nothing is committed without asking.
 - **Nothing was discarded or deleted** in any session. Files were only **added** (backend seed edit +
   entire `frontend/` + `docs/`).
   *Amended in session 11:* two files were **deleted because they became dead code**, with the
@@ -102,10 +102,10 @@ Missing from the original spec (still): `.env.example` and `docker-compose.yml`.
 
 See **[`FRONTEND.md`](FRONTEND.md)** for the authoritative detail. Summary:
 
-- **Verified session 15:** `npx tsc -b` → **0 errors**; `npm run lint` → **0 errors**
-  (existing `set-state-in-effect` warnings, consistent with the rest of the codebase);
-  `npx vitest run` → **61 tests pass** (11 files); `npx playwright test` → **66/66**
-  pass in Chromium against the live stack, covering **all 16 screens**.
+- **Verified session 16:** `npx tsc -b` → **0 errors**; `npm run lint` → **0 errors**
+  (existing warnings, consistent with the rest of the codebase); `npx vitest run` → **63 tests
+  pass** (12 files); `npx playwright test` → **67/67** pass in Chromium against the live stack,
+  covering **all 16 screens** and the language switch.
 - **Route-level code-splitting (session 12):** every screen is a `lazyPage(...)` chunk and the
   authenticated shell is deferred too, so `/login` no longer downloads the sidebar, command
   palette or quick-entry forms. `LoginPage` stays eager on purpose (it is the entry point).
@@ -127,8 +127,8 @@ See **[`FRONTEND.md`](FRONTEND.md)** for the authoritative detail. Summary:
   breakdowns; client-sorted/paginated tables for sales, procurement, production, expenses and
   products with totals rows and **authenticated CSV export**),
   **Settings** (admin-editable app settings with per-key typed controls, inline validation,
-  dirty-tracking, an "Additional settings" group, a **read-only mode for non-admins**, and an
-  **Access & security** card with the shared change-password dialog),
+  dirty-tracking, a **Language** card (English / नेपाली), a **read-only mode for non-admins**, and
+  an **Access & security** card with the shared change-password dialog),
   **Users** (**admin-only** account administration: filterable table with a "You" marker,
   create/edit dialog, soft Deactivate, self-lockout guards, **`RequireAdmin`** guard),
   **Audit** (**admin-only**, append-only trail — a filterable `DataTable` over `GET /audit-logs`
@@ -708,7 +708,7 @@ SESSION 11 (Audit — the last placeholder; plus a shared date-range control):
                                                  shows the API message and creates no session; session
                                                  survives reload then drops on sign-out; empty form
                                                  blocked by native validation; staff sees no admin nav
-  e2e/dashboard.spec.ts (3 specs)            →  ✅ 6 KPIs + as-of date + computed hints; each panel
+  e2e/dashboard.spec.ts (3 specs)            →  ✅ 6 KPIs + computed hints; each panel
                                                  scoped by its own card title and shows rows or its
                                                  named empty state; panel shortcuts navigate
   e2e/notifications.spec.ts (2 specs)        →  ✅ notification center: real derived alerts + real
@@ -761,12 +761,27 @@ SESSION 15 (multi-product deliveries):
                                                  (evening); no register confirmed
 ```
 
+SESSION 16 (language switch + UI simplification):
+  npx tsc --noEmit                            →  ✅ 0 errors
+  npm run build                               →  ✅ success (2491 modules; entry 358.01 kB / gzip 111.30 kB)
+  npm run test                                →  ✅ 63 passed (12 files; +2 i18n tests)
+  npm run lint                                →  ✅ 0 errors (existing warnings only)
+  npx playwright test                         →  ✅ **67/67** (new language switch/persistence spec)
+  backend pytest -q                           →  ✅ 104 passed
+  ruff check app tests                        →  ✅ All checks passed!
+  live Nepali pass                            →  ✅ nav, page titles, dashboard KPIs, delivery register,
+                                                 settings and dialogs switch; choice survives reload
+  English regression pass                     →  ✅ full 67-spec suite green with the default language
+```
+
 ---
 
 ## 5. Untracked / preservation check
 
-- **The tree is committed and pushed**, so the working tree is clean except one file deliberately
-  left untracked (`scripts/package-lock.json` — see §0). `git ls-files` → **255 tracked files**.
+- **The last delivery work is committed (`802131c`) and pushed.** The working tree now contains the
+  **uncommitted session-16 language/simplification work** (language provider/dictionary, preference,
+  controls, translated pages, tests, docs) plus one file deliberately left untracked
+  (`scripts/package-lock.json` — see §0). `git ls-files` → **275 tracked files**.
 - **Ignore coverage correct:** **no** `*.db`, `*.pyc` or `__pycache__` is tracked — the 1.7 MB
   workspace database and all bytecode are excluded (see §0). `git status --ignored --short` lists
   exactly the expected set: `backend/{.venv,.pytest_cache,.ruff_cache,dev.db,dev.db-shm,dev.db-wal}`
@@ -1148,3 +1163,46 @@ records the operational delivery and expected revenue using a price snapshot per
 money and stock in their existing, already-audited flows. This keeps the register safe to use
 alongside the current sales process; posting invoices/stock movements from it would be a separate
 feature (see §7 item 7).
+
+
+---
+
+## 9. Language switch & UI simplification (session 16)
+
+The brief: add a language toggle in settings, translate page names and buttons into **conversational
+Nepali** rather than formal/literal Nepali, and remove implementation detail from the interface.
+
+### What changed
+
+- **Per-device preference.** `prefsStore` (`milkleger.prefs.v1`) now holds `language: 'en' | 'ne'`;
+  existing saved preferences merge to English automatically. The choice is offered in the top-bar
+  preferences popover **and** on **Settings → Language**, and persists across reloads.
+- **Lightweight dictionary.** `frontend/src/lib/i18n.tsx` is an exact-phrase English→Nepali
+  dictionary (375 entries) plus a handful of count/date regex rules and `{placeholder}`
+  interpolation. Unknown strings fall back to English; no i18n dependency was added.
+- **Conversational copy.** Navigation, page titles, buttons, table headers, status badges, filters,
+  dashboard KPIs, delivery summaries, settings labels/help, login, notifications and empty/error
+  states now switch together. Examples: `Dashboard → ड्यासबोर्ड`, `Deliveries → डेलिभरी`,
+  `Milk collections → दूध संकलन`, `Settings → सेटिङ`, `Save changes → परिवर्तन सेभ गर्नुहोस्`.
+- **Shared primitives translate automatically.** `Button`, `Label`, `CardTitle`/`CardDescription`,
+  `Badge`, `EmptyState`, `Field`, `Input`/`Textarea` placeholders, dialog/sheet titles, select
+  items and segmented controls translate direct string children. Dynamic strings pass through
+  `t(text, vars)`.
+- **Simplified UI.** Removed every page-level description, the raw “Additional settings” key/value
+  section and its developer copy, the technical login footer, the preferences-storage footer, and
+  verbose delivery/collection/sales mechanism notes. The delivery footer now says only that a
+  confirmed register cannot be edited. `scripts/package-lock.json` remains untouched pending
+  approval.
+
+### Verification
+
+`tsc --noEmit` 0 errors · production build OK · vitest **63/63** (12 files, including language
+switch/persistence and placeholder interpolation) · Playwright **67/67** (new language spec switches
+to Nepali, reloads, checks Settings, then switches back) · backend **104/104** · ruff clean. The
+English flow was re-run in full after the changes, so the default experience is unchanged.
+
+### Deliberate boundary
+
+The switch covers interface chrome and operational copy, not user-entered data, product names,
+customer names, or server error text. Dates remain in English because `date-fns` has no Nepali
+locale in the installed version. The language work is **uncommitted** pending the user's go-ahead.

@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/lib/i18n'
 
 const ICONS = {
   warning: TriangleAlert,
@@ -36,6 +37,7 @@ function NotificationRow({
   onOpen: () => void
 }) {
   const Icon = ICONS[item.level]
+  const { t } = useLanguage()
   return (
     <button
       type="button"
@@ -48,7 +50,7 @@ function NotificationRow({
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="truncate text-[0.8125rem] font-medium text-foreground">{item.title}</span>
-          {unread ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-label="Unread" /> : null}
+          {unread ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-label={t('Unread')} /> : null}
         </span>
         <span className="mt-0.5 block text-2xs leading-snug text-muted-foreground">{item.description}</span>
       </span>
@@ -58,6 +60,7 @@ function NotificationRow({
 
 export function NotificationCenter() {
   const navigate = useNavigate()
+  const { t } = useLanguage()
   const { notifications, unread, unreadCount, markAllRead, isLoading } = useNotifications()
   const unreadSet = new Set(unread.map((n) => n.id))
 
@@ -76,10 +79,10 @@ export function NotificationCenter() {
       <PopoverContent align="end" className="w-[22rem] p-0">
         <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
           <div className="flex items-center gap-2">
-            <span className="text-[0.8125rem] font-semibold">Notifications</span>
+            <span className="text-[0.8125rem] font-semibold">{t('Notifications')}</span>
             {unreadCount > 0 ? (
               <span className="rounded-full bg-primary-muted px-1.5 text-2xs font-medium text-primary">
-                {unreadCount} new
+                {unreadCount} {t('new')}
               </span>
             ) : null}
           </div>

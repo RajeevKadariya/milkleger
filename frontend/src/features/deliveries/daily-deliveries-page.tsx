@@ -39,6 +39,7 @@ import {
 } from '@/lib/api/queries'
 import type { Shift } from '@/lib/api/types'
 import { useAuth } from '@/lib/auth/auth-context'
+import { useLanguage } from '@/lib/i18n'
 import {
   formatDate,
   formatDateTime,
@@ -88,6 +89,7 @@ const SHIFT_LABEL: Record<Shift, string> = { morning: 'morning', evening: 'eveni
  */
 export function DailyDeliveriesPage() {
   const { isAdmin } = useAuth()
+  const { t } = useLanguage()
   const [date, setDate] = React.useState(todayIso)
   const [shift, setShift] = React.useState<Shift>(() => defaultShift())
   const [search, setSearch] = React.useState('')
@@ -389,7 +391,6 @@ export function DailyDeliveriesPage() {
     <div className="space-y-4">
       <PageHeader
         title="Daily deliveries"
-        description="Every regular product starts at its saved quantity. Change today's exceptions, add a one-off product, then confirm the register."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -397,7 +398,7 @@ export function DailyDeliveriesPage() {
               onClick={() => setAddProductOpen(true)}
               disabled={readOnly || lines.length === 0}
               title={
-                readOnly ? 'Start a correction to add a product to this register' : undefined
+                readOnly ? t('Start a correction to add a product to this register') : undefined
               }
             >
               <Plus />
@@ -418,16 +419,16 @@ export function DailyDeliveriesPage() {
             value={date}
             max={todayIso()}
             onChange={(e) => e.target.value && setDate(e.target.value)}
-            aria-label="Delivery date"
+            aria-label={t('Delivery date')}
             className="h-8 w-[9.5rem]"
           />
           <Segmented
-            aria-label="Delivery shift"
+            aria-label={t('Delivery shift')}
             value={shift}
             onChange={setShift}
             options={[
-              { value: 'morning', label: 'Morning', icon: <Sun className="h-3.5 w-3.5" /> },
-              { value: 'evening', label: 'Evening', icon: <Moon className="h-3.5 w-3.5" /> },
+              { value: 'morning', label: t('Morning'), icon: <Sun className="h-3.5 w-3.5" /> },
+              { value: 'evening', label: t('Evening'), icon: <Moon className="h-3.5 w-3.5" /> },
             ]}
           />
           <Button
@@ -442,7 +443,7 @@ export function DailyDeliveriesPage() {
           </Button>
           {preview.isFetching && preview.data ? (
             <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
-              <RotateCw className="h-3 w-3 animate-spin" /> Updating
+              <RotateCw className="h-3 w-3 animate-spin" /> {t('Updating')}
             </span>
           ) : null}
         </div>
@@ -453,14 +454,14 @@ export function DailyDeliveriesPage() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search customer or product…"
-              aria-label="Search customers or products"
+              placeholder={t('Search customer or product…')}
+              aria-label={t('Search customers or products')}
               className="h-8 pl-8"
             />
           </div>
           <label className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
             <Switch id="only-changed" checked={onlyChanged} onCheckedChange={setOnlyChanged} />
-            Only changes
+            {t('Only changes')}
           </label>
         </div>
       </div>
@@ -478,7 +479,7 @@ export function DailyDeliveriesPage() {
             type="button"
             onClick={() => setActionError(null)}
             className="rounded p-0.5 hover:bg-destructive/10"
-            aria-label="Dismiss error"
+            aria-label={t('Dismiss error')}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -503,8 +504,11 @@ export function DailyDeliveriesPage() {
               value={summary.deliveredCustomers}
               hint={
                 summary.skippedCustomers > 0
-                  ? `${summary.skippedCustomers} fully skipped this ${SHIFT_LABEL[shift]}`
-                  : `All ${summary.customers} regular${summary.customers === 1 ? '' : 's'} delivered`
+                  ? t('{count} fully skipped this {shift}', {
+                      count: summary.skippedCustomers,
+                      shift: t(SHIFT_LABEL[shift]),
+                    })
+                  : t('All {count} regulars delivered', { count: summary.customers })
               }
               icon={Users}
               tone="info"
@@ -512,13 +516,18 @@ export function DailyDeliveriesPage() {
             <StatCard
               label="Quantity"
               value={formatUnitTotals(summary.byUnit)}
-              hint={`${summary.items} item${summary.items === 1 ? '' : 's'} across all products`}
+              hint={t(
+                summary.items === 1
+                  ? '{count} item across all products'
+                  : '{count} items across all products',
+                { count: summary.items },
+              )}
               icon={Package}
             />
             <StatCard
               label="Expected revenue"
               value={formatMoney(summary.revenue)}
-              hint="At the saved price of each product"
+              hint={t('At the saved price of each product')}
               icon={IndianRupee}
               tone="positive"
             />
@@ -527,12 +536,20 @@ export function DailyDeliveriesPage() {
               value={summary.changed + summary.extras}
               hint={
                 summary.changed > 0 && summary.extras > 0
-                  ? `${summary.changed} changed · ${summary.extras} extra`
+                  ? t('{count} changed · {count2} extra', {
+                      count: summary.changed,
+                      count2: summary.extras,
+                    })
                   : summary.extras > 0
-                    ? `${summary.extras} extra product${summary.extras === 1 ? '' : 's'} added`
+                    ? t(
+                        summary.extras === 1
+                          ? '{count} extra product added'
+                          : '{count} extra products added',
+                        { count: summary.extras },
+                      )
                     : summary.skippedItems > 0
-                      ? `${summary.skippedItems} skipped item${summary.skippedItems === 1 ? '' : 's'}`
-                      : 'Quantities differing from usual'
+                      ? t('{count} skipped items', { count: summary.skippedItems })
+                      : t('Quantities differing from usual')
               }
               icon={Pencil}
               tone={
@@ -549,23 +566,30 @@ export function DailyDeliveriesPage() {
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                 <div>
                   <p className="text-[0.8125rem] font-medium text-foreground">
-                    Confirmed for {formatDate(saved.register_date)} ({SHIFT_LABEL[saved.shift]}) by{' '}
-                    {saved.confirmed_by_name ?? 'unknown user'} ·{' '}
-                    {formatDateTime(saved.confirmed_at)}
+                    {t('Confirmed for {date} ({shift}) by {user} · {time}', {
+                      date: formatDate(saved.register_date),
+                      shift: t(SHIFT_LABEL[saved.shift]),
+                      user: saved.confirmed_by_name ?? t('unknown user'),
+                      time: formatDateTime(saved.confirmed_at),
+                    })}
                   </p>
                   <p className="text-2xs text-muted-foreground">
-                    {saved.customer_count} customer
-                    {saved.customer_count === 1 ? '' : 's'} · {saved.item_count} item
-                    {saved.item_count === 1 ? '' : 's'} ·{' '}
-                    {formatUnitTotals(
-                      saved.totals_by_unit.map((total) => ({
-                        unit: total.unit,
-                        quantity: toNumber(total.quantity),
-                      })),
-                    )}{' '}
-                    · {formatMoney(saved.total_amount)} expected
+                    {t('{count} customers · {count2} items · {qty} · {amount} expected', {
+                      count: saved.customer_count,
+                      count2: saved.item_count,
+                      qty: formatUnitTotals(
+                        saved.totals_by_unit.map((total) => ({
+                          unit: total.unit,
+                          quantity: toNumber(total.quantity),
+                        })),
+                      ),
+                      amount: formatMoney(saved.total_amount),
+                    })}
                     {saved.correction_count > 0
-                      ? ` · corrected ${saved.correction_count}× — ${saved.last_correction_reason ?? ''}`
+                      ? t(' · corrected {count}× — {reason}', {
+                          count: saved.correction_count,
+                          reason: saved.last_correction_reason ?? '',
+                        })
                       : ''}
                   </p>
                 </div>
@@ -584,8 +608,10 @@ export function DailyDeliveriesPage() {
               <span className="flex items-center gap-1.5 text-info">
                 <RotateCcw className="h-3.5 w-3.5" />
                 {draftRestored
-                  ? `Unsaved draft restored from ${formatDateTime(draftRestored)}.`
-                  : 'Unsaved changes are kept on this device until you confirm.'}
+                  ? t('Unsaved draft restored from {time}.', {
+                      time: formatDateTime(draftRestored),
+                    })
+                  : t('Unsaved changes are kept on this device until you confirm.')}
               </span>
               <Button variant="ghost" size="sm" onClick={discardDraft}>
                 Discard draft
@@ -596,7 +622,7 @@ export function DailyDeliveriesPage() {
           {saved && correcting ? (
             <div className="rounded-xl border border-warning/40 bg-warning-muted/30 p-3">
               <p className="text-[0.8125rem] font-medium text-foreground">
-                Correction mode — edit the quantities below, then record why.
+                {t('Correction mode — edit the quantities below, then record why.')}
               </p>
               <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end">
                 <div className="flex-1">
@@ -604,13 +630,13 @@ export function DailyDeliveriesPage() {
                     htmlFor="correction-reason"
                     className="mb-1 block text-[0.8125rem] font-medium text-foreground"
                   >
-                    Reason
+                    {t('Reason')}
                   </label>
                   <Input
                     id="correction-reason"
                     value={correctionReason}
                     onChange={(e) => setCorrectionReason(e.target.value)}
-                    placeholder="e.g. Hotel Blue Lagoon returned 5 L"
+                    placeholder={t('e.g. Hotel Blue Lagoon returned 5 L')}
                     invalid={correctionReason.length > 0 && correctionReason.trim().length < 3}
                   />
                 </div>
@@ -643,8 +669,10 @@ export function DailyDeliveriesPage() {
               <div className="rounded-xl border border-border bg-card">
                 <EmptyState
                   icon={Moon}
-                  title={`No ${SHIFT_LABEL[shift]} regulars`}
-                  description={`Nobody is set up for a ${SHIFT_LABEL[shift]} delivery. Add one, or switch the shift above.`}
+                  title={t('No {shift} regulars', { shift: t(SHIFT_LABEL[shift]) })}
+                  description={t('Nobody is set up for a {shift} delivery. Add one, or switch the shift above.', {
+                    shift: t(SHIFT_LABEL[shift]),
+                  })}
                   action={
                     <Button variant="secondary" onClick={() => setManageOpen(true)}>
                       <Settings2 />
@@ -659,30 +687,33 @@ export function DailyDeliveriesPage() {
               <div className="max-h-[58vh] overflow-auto">
                 <table className="w-full border-collapse text-[0.8125rem]">
                   <caption className="sr-only">
-                    {SHIFT_LABEL[shift]} deliveries for {formatDate(date)}
+                    {t('{shift} deliveries for {date}', {
+                      shift: t(SHIFT_LABEL[shift]),
+                      date: formatDate(date),
+                    })}
                   </caption>
                   <thead className="sticky top-0 z-10 bg-muted/70">
                     <tr className="border-b border-border text-left text-2xs uppercase tracking-wide text-muted-foreground">
                       <th scope="col" className="px-3 py-2 font-semibold">
-                        Customer
+                        {t('Customer')}
                       </th>
                       <th scope="col" className="px-3 py-2 text-right font-semibold">
-                        Usual
+                        {t('Usual')}
                       </th>
                       <th scope="col" className="px-3 py-2 font-semibold">
-                        Today
+                        {t('Today')}
                       </th>
                       <th scope="col" className="px-3 py-2 text-right font-semibold">
-                        Price
+                        {t('Price')}
                       </th>
                       <th scope="col" className="px-3 py-2 text-right font-semibold">
-                        Amount
+                        {t('Amount')}
                       </th>
                       <th scope="col" className="px-3 py-2 font-semibold">
-                        Status
+                        {t('Status')}
                       </th>
                       <th scope="col" className="px-3 py-2 text-right font-semibold">
-                        Actions
+                        {t('Actions')}
                       </th>
                     </tr>
                   </thead>
@@ -713,7 +744,7 @@ export function DailyDeliveriesPage() {
                         </td>
                         <td className="px-3 py-1.5">
                           {line.skipped ? (
-                            <span className="text-2xs font-medium text-warning">Not delivered</span>
+                            <span className="text-2xs font-medium text-warning">{t('Not delivered')}</span>
                           ) : (
                             <div className="flex items-center gap-1.5">
                               <Input
@@ -844,12 +875,10 @@ export function DailyDeliveriesPage() {
               <div className="flex flex-col gap-2 border-t border-border bg-card/95 p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem] text-muted-foreground">
                   <span>
-                    <strong className="tnum text-foreground">{summary.deliveredItems}</strong>{' '}
-                    item{summary.deliveredItems === 1 ? '' : 's'} delivered
+                    {t('{count} items delivered', { count: summary.deliveredItems })}
                   </span>
                   <span>
-                    <strong className="tnum text-foreground">{summary.customers}</strong> customer
-                    {summary.customers === 1 ? '' : 's'}
+                    {t('{count} customers', { count: summary.customers })}
                   </span>
                   <span>
                     <strong className="tnum text-foreground">
@@ -858,18 +887,18 @@ export function DailyDeliveriesPage() {
                   </span>
                   <span>
                     <strong className="tnum text-foreground">{formatMoney(summary.revenue)}</strong>{' '}
-                    expected
+                    {t('expected')}
                   </span>
                   {summary.changed > 0 ? (
-                    <Badge variant="warning">{summary.changed} changed</Badge>
+                    <Badge variant="warning">{t('{count} changed', { count: summary.changed })}</Badge>
                   ) : null}
                   {summary.extras > 0 ? (
                     <Badge variant="info">
-                      {summary.extras} extra{summary.extras === 1 ? '' : 's'}
+                      {t('{count} extras', { count: summary.extras })}
                     </Badge>
                   ) : null}
                   {summary.skippedItems > 0 ? (
-                    <Badge variant="neutral">{summary.skippedItems} skipped</Badge>
+                    <Badge variant="neutral">{t('{count} skipped', { count: summary.skippedItems })}</Badge>
                   ) : null}
                 </div>
                 <div className="flex flex-col items-end gap-1">
@@ -877,11 +906,11 @@ export function DailyDeliveriesPage() {
                     <p className="text-2xs text-destructive">{problem}</p>
                   ) : !saved ? (
                     <p className="text-2xs text-muted-foreground">
-                      Nothing is saved until you confirm.
+                      {t('Nothing is saved until you confirm.')}
                     </p>
                   ) : !correcting ? (
                     <p className="text-2xs text-muted-foreground">
-                      Confirmed registers are read-only; use Correct register for an audited change.
+                      {t('Confirmed registers cannot be edited.')}
                     </p>
                   ) : null}
                   {!saved ? (

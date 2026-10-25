@@ -4,14 +4,18 @@ import { createPersistedStore } from '@/lib/store'
 export interface Preferences {
   theme: 'light' | 'dark' | 'system'
   density: 'compact' | 'comfortable'
+  language: Language
   sidebarCollapsed: boolean
   /** Column visibility / sizing / filters keyed by table id. */
   tableState: Record<string, unknown>
 }
 
+export type Language = 'en' | 'ne'
+
 const initial: Preferences = {
   theme: 'system',
   density: 'comfortable',
+  language: 'en',
   sidebarCollapsed: false,
   tableState: {},
 }

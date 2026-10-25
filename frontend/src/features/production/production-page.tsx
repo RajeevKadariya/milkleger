@@ -197,7 +197,6 @@ export function ProductionPage() {
     <div className="space-y-5">
       <PageHeader
         title="Production"
-        description="Convert raw materials into finished goods. Completing a batch consumes inputs and adds the output to stock; reversing restores both."
         actions={
           <Button onClick={() => openQuickEntry('batch')}>
             <Plus />

@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router-dom'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/toast'
 import { AuthProvider } from '@/lib/auth/auth-context'
+import { LanguageProvider } from '@/lib/i18n'
 import { createAppRouter } from '@/app/router'
 
 function makeQueryClient() {
@@ -30,12 +31,14 @@ export function Root() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider delayDuration={300}>
-        <AuthProvider>
-          <RouterProvider router={router} />
-          <Toaster />
-        </AuthProvider>
-      </TooltipProvider>
+      <LanguageProvider>
+        <TooltipProvider delayDuration={300}>
+          <AuthProvider>
+            <RouterProvider router={router} />
+            <Toaster />
+          </AuthProvider>
+        </TooltipProvider>
+      </LanguageProvider>
     </QueryClientProvider>
   )
 }

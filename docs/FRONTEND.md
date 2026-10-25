@@ -1,24 +1,24 @@
 # MilkLedger — Frontend Build Status & Handoff
 
-Session 15. Frontend root: `/home/rajeev/test-projects/frontend`.
+Session 16. Frontend root: `/home/rajeev/test-projects/frontend`.
 **State: compiles, builds and runs. Feature-complete and hardened — 16 real screens, 0
 placeholders, route-level code-splitting, full E2E coverage**
 (Login, Dashboard, Collections, Deliveries, Production, Inventory, Sales, Payments, Expenses,
 Reports, Settings, Users, Audit, Products, Customers, Farmers) all working end-to-end against the
 live API.
-Tests: **61 vitest** cases + **66 Playwright E2E** specs — every one of the 16 screens.
+Tests: **63 vitest** cases + **67 Playwright E2E** specs — every one of the 16 screens, plus language switching.
 
 > Nothing here is marked ✅ unless it was verified by running a command.
-> Verified session 15: `tsc -b` 0 errors · `lint` 0 errors · 61 vitest tests pass (11 files) ·
-> `playwright test` **66/66** in Chromium · live multi-product delivery preview verified (milk +
-> curd/paneer rows, per-unit totals) · prior single-product flows still pass.
+> Verified session 16: `tsc -b` 0 errors · `lint` 0 errors · 63 vitest tests pass (12 files) ·
+> `playwright test` **67/67** in Chromium · language switch + reload verified · prior English flows
+> still pass.
 
 ---
 
 ## 0. TL;DR for the next session
 
-1. The app **compiles, builds and runs** ✅. `tsc -b` → 0 errors; `vitest` → 61 passed;
-   `playwright` → **66/66**; live flows verified through the Vite proxy.
+1. The app **compiles, builds and runs** ✅. `tsc -b` → 0 errors; `vitest` → 63 passed;
+   `playwright` → **67/67**; live flows verified through the Vite proxy.
 2. **Working screens (16):** Login · Dashboard (KPIs, low stock, top debtors, recent sales) ·
    Collections (summary, filters, search, `DataTable`, reversal) · **Deliveries** (session 14:
    date + shift register, pre-filled usual quantities, inline edits, skip/restore, only-changes,
@@ -33,9 +33,9 @@ Tests: **61 vitest** cases + **66 Playwright E2E** specs — every one of the 16
    Reports (range presets + custom window; six views — overview KPIs + P&L + breakdowns, and
    client-sorted/paginated Sales / Procurement / Production / Expenses / Products tables with
    totals rows and **authenticated CSV export**) · Settings (admin-editable app settings as
-   typed controls with inline validation, dirty-tracking save/reset, an "Additional settings"
-   group for unknown keys, **read-only for non-admins**, and an **Access & security** card with
-   the shared change-password dialog) · Users (**admin-only** account administration — role /
+   typed controls with inline validation, dirty-tracking save/reset, a **Language** card
+   (English / conversational Nepali), **read-only for non-admins**, and an **Access & security**
+   card with the shared change-password dialog) · Users (**admin-only** account administration — role /
    status / search filters, a "You" marker, create/edit dialog, soft deactivate, and a reusable
    `RequireAdmin` guard) · **Audit** (**admin-only** append-only trail — date-range + live action
    + entity-type + actor filters and search over `GET /audit-logs`, and a **slide-over detail
@@ -97,7 +97,7 @@ npm run e2e            # 66 Playwright specs — needs the backend AND the dev s
 | Variants | class-variance-authority + clsx + tailwind-merge | 0.7.1 / 2.1.1 / 3.7.0 |
 | Dates | date-fns | 4.4.0 |
 | Font | @fontsource-variable/inter | vendored locally (works offline) |
-| Tests | vitest 5.0.4, @testing-library/react 16, jsdom 30, **@playwright/test 1.64.1** | vitest: 11 files / 61 tests · Playwright: **66 E2E specs — all 16 screens**, Chromium installed |
+| Tests | vitest 5.0.4, @testing-library/react 16, jsdom 30, **@playwright/test 1.64.1** | vitest: 12 files / 63 tests · Playwright: **67 E2E specs — all 16 screens + language**, Chromium installed |
 
 ### Critical TypeScript constraints to remember
 - `verbatimModuleSyntax: true` → **must** use `import type { X }` for type-only imports.
@@ -146,7 +146,9 @@ npm run e2e            # 66 Playwright specs — needs the backend AND the dev s
 - `auth/session.ts` — persisted token store.
 - `auth/auth-context.tsx` — `useAuth()`: loads `/auth/me`, login, logout, `isAdmin`.
 - `store.ts` — tiny `useSyncExternalStore` persisted store (no state library).
-- `prefs.ts` — persisted prefs: **theme, density, sidebar collapsed, per-table state**.
+- `prefs.ts` — persisted prefs: **language, theme, density, sidebar collapsed, per-table state**.
+- `i18n.tsx` — `LanguageProvider` + `useLanguage()` + conversational English→Nepali dictionary,
+  count rules, `{placeholder}` interpolation and `translateNode()` for shared primitives.
 - `theme.ts` — applies theme/density to `<html>`, follows OS theme.
 - `settings-context.tsx` — live `currency` / `business_name` from `/settings`.
 - `hotkeys.ts` — `useHotkey` that **ignores plain-key shortcuts while typing**; the command
@@ -276,8 +278,8 @@ segmented, empty-state.
 - `settings/setting-field.tsx` — renders the control that matches a definition's `kind`
   (text / money / select / switch / product `Combobox`).
 - `settings/settings-form.tsx` — drafts, validates and diffs the whole settings bag; group cards,
-  an "Additional settings" card for unknown keys, a status line and "Reset"/"Save changes"
-  (sends **only** changed keys). Read-only when `disabled`. (+ unit test)
+  a status line and "Reset"/"Save changes" (sends **only** changed keys). Read-only when
+  `disabled`. (+ unit test)
 - `settings/settings-page.tsx` — `useSettings()` + the admin-only save loop (one `PUT /settings/{key}`
   per change), loading/error states, the read-only banner for non-admins, and the
   **Access & security** card (account details + change-password dialog).
@@ -344,7 +346,7 @@ segmented, empty-state.
 - `main.tsx`, `app/root.tsx` (QueryClient + Tooltip + Auth + Router + Toaster),
   `test/setup.ts` (jsdom polyfills for matchMedia/ResizeObserver/etc.).
 
-### End-to-end (`e2e/`, Playwright) — 66 specs total, all 16 screens
+### End-to-end (`e2e/`, Playwright) — 67 specs total, all 16 screens + language
 - `deliveries.spec.ts` — 3 specs (session 14, extended session 15, **read-only**): a fixed
   long-past date is used so the spec can never collide with a register someone confirmed in the
   workspace. It edits the first row's quantity (proving the usual cell and the saved profile are
@@ -394,13 +396,16 @@ segmented, empty-state.
   the exception and self-cleans; the `setting.update` + restore rows it creates are **immutable by
   design** (that is what an audit log is). Assertions are also written to tolerate the workspace
   being used **concurrently** — they never assume this test is the only writer.
+- `language.spec.ts` — 1 spec (session 16): switches the live UI to **conversational Nepali** from
+  the top-bar preferences, asserts translated nav + page title, **reloads to prove the preference
+  persists**, opens Settings, then switches back to English and re-asserts the English shell.
 - `login.spec.ts` — 5 specs (session 12): demo-credential fill → dashboard + the account menu shows
   the session that was actually created; a wrong password surfaces the **API's own message** and
   creates no session (a protected URL still redirects); the session survives a **reload** and is
   dropped on **sign-out**; an empty form is stopped by **native validation**, so no request is made;
   and **staff** sign in but see no admin-only nav link.
-- `dashboard.spec.ts` — 3 specs (session 12): all six KPIs plus the API's as-of date and
-  **computed** hints (`N invoices today`, `N products · N low`); each panel is scoped by its own
+- `dashboard.spec.ts` — 3 specs (session 12; description removed session 16): all six KPIs plus
+  the **computed** hints (`N invoices today`, `N products · N low`); each panel is scoped by its own
   card title and must show either rows or its named empty state (never a blank card); the panel
   shortcuts navigate to Sales and Customers.
 - `collections.spec.ts` — 5 specs (session 12): the payable summary + table + toolbar; the shift
@@ -464,6 +469,10 @@ code-splitting landed in session 12, and every screen now has Playwright coverag
 | 12 | Reusable design system | ✅ ~25 primitives + tokens + `DataTable` + `ReportTable` + shared **`DateRangeControl`** + contexts |
 
 Legend: ✅ done & verified · 🟢 built & wired (not fully tested) · 🟡 partial · 🔴 not started
+Session 16 also added the requested bilingual interface: **English / conversational Nepali**,
+switchable from the top-bar preferences and **Settings → Language**, persisted per device, with
+language-aware buttons, navigation, page titles and operational copy.
+
 
 ---
 
@@ -734,8 +743,7 @@ array-returning endpoints; **authenticated CSV export** (`apiDownload` + `saveBl
 
 Done session 9 ✅: **Settings** — the six known `app_settings` keys as **typed controls** (text /
 select / money / switch / product picker) with inline validation, dirty-tracking save (only
-changed keys) + reset, an "Additional settings" group for unknown keys, and **read-only mode for
-non-admins**; **Access & security** card with the change-password dialog, which was **extracted**
+changed keys) + reset, and **read-only mode for non-admins**; **Access & security** card with the change-password dialog, which was **extracted**
 into `components/account/change-password-dialog.tsx` and shared with the user menu; `/settings`
 placeholder removed; 1 component test (`SettingsForm`) + 6 E2E specs; **E2E-BUG-1** fixed;
 **32/32** E2E.

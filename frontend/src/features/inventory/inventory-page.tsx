@@ -246,7 +246,6 @@ export function InventoryPage() {
     <div className="space-y-5">
       <PageHeader
         title="Inventory"
-        description="Stock positions, valuations and the full movement ledger. Adjustments are recorded as movements with a reason, so every change is traceable."
         actions={
           <Button onClick={() => openQuickEntry('adjustment')}>
             <SlidersHorizontal />

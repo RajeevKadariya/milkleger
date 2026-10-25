@@ -26,6 +26,12 @@ import { Input } from '@/components/ui/input'
 import { SkeletonRows } from '@/components/ui/skeleton'
 import { usePersistentTableState } from '@/lib/table-state'
 import { cn } from '@/lib/utils'
+import { translateNode, useLanguage } from '@/lib/i18n'
+
+function humanizeColumnId(id: string): string {
+  const text = id.replace(/_/g, ' ').trim()
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : id
+}
 
 export interface DataTableProps<T> {
   tableId: string
@@ -69,9 +75,12 @@ export function DataTableColumnHeader<T>({
   className?: string
   align?: 'left' | 'right' | 'center'
 }) {
+  const { t } = useLanguage()
   if (!column.getCanSort()) {
     return (
-      <span className={cn(align === 'right' && 'block text-right', className)}>{title}</span>
+      <span className={cn(align === 'right' && 'block text-right', className)}>
+        {translateNode(title, t)}
+      </span>
     )
   }
   const sorted = column.getIsSorted()
@@ -87,7 +96,7 @@ export function DataTableColumnHeader<T>({
         className,
       )}
     >
-      {title}
+      {translateNode(title, t)}
       <Icon className={cn('h-3.5 w-3.5', sorted ? 'text-foreground' : 'text-muted-foreground/60')} />
     </button>
   )
@@ -121,6 +130,7 @@ export function DataTable<T>({
   initialSorting = [],
   className,
 }: DataTableProps<T>) {
+  const { t } = useLanguage()
   const { state, update } = usePersistentTableState(tableId, {
     sorting: initialSorting,
     pageSize,
@@ -170,7 +180,7 @@ export function DataTable<T>({
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder={searchPlaceholder}
                   className="h-8 pl-8"
-                  aria-label="Search"
+                  aria-label={t('Search')}
                 />
               </div>
             ) : null}
@@ -179,7 +189,7 @@ export function DataTable<T>({
           <div className="flex items-center gap-2">
             {isFetching && !isLoading ? (
               <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
-                <RotateCw className="h-3 w-3 animate-spin" /> Updating
+                <RotateCw className="h-3 w-3 animate-spin" /> {t('Updating')}
               </span>
             ) : null}
             {toolbarActions}
@@ -188,8 +198,8 @@ export function DataTable<T>({
                 variant="ghost"
                 size="icon-sm"
                 onClick={onRetry}
-                aria-label="Refresh"
-                title="Refresh"
+                aria-label={t('Refresh')}
+                title={t('Refresh')}
               >
                 <RotateCw />
               </Button>
@@ -197,14 +207,14 @@ export function DataTable<T>({
             {hidableColumns.length ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" aria-label="Toggle columns">
+                  <Button variant="outline" size="sm" aria-label={t('Columns')}>
                     <Columns3 />
-                    <span className="hidden sm:inline">Columns</span>
+                    <span className="hidden sm:inline">{t('Columns')}</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
                   <DropdownMenuLabel className="flex items-center gap-1.5">
-                    <SlidersHorizontal className="h-3 w-3" /> Visible columns
+                    <SlidersHorizontal className="h-3 w-3" /> {t('Visible columns')}
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   {hidableColumns.map((column) => (
@@ -214,7 +224,7 @@ export function DataTable<T>({
                       onCheckedChange={(value) => column.toggleVisibility(Boolean(value))}
                       onSelect={(e) => e.preventDefault()}
                     >
-                      {column.id}
+                      {t(humanizeColumnId(column.id))}
                     </DropdownMenuCheckboxItem>
                   ))}
                 </DropdownMenuContent>
@@ -237,22 +247,25 @@ export function DataTable<T>({
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-[0.8125rem]">
-            <caption className="sr-only">{emptyTitle}</caption>
+            <caption className="sr-only">{t(emptyTitle)}</caption>
             <thead className="sticky top-0 z-10 bg-muted/50">
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id} className="border-b border-border">
-                  {headerGroup.headers.map((header) => (
-                    <th
-                      key={header.id}
-                      scope="col"
-                      className="whitespace-nowrap px-3 py-2 text-left text-2xs font-semibold uppercase tracking-wide text-muted-foreground"
-                      style={{ width: header.getSize() === 150 ? undefined : header.getSize() }}
-                    >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(header.column.columnDef.header, header.getContext())}
-                    </th>
-                  ))}
+                  {headerGroup.headers.map((header) => {
+                    const content = header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())
+                    return (
+                      <th
+                        key={header.id}
+                        scope="col"
+                        className="whitespace-nowrap px-3 py-2 text-left text-2xs font-semibold uppercase tracking-wide text-muted-foreground"
+                        style={{ width: header.getSize() === 150 ? undefined : header.getSize() }}
+                      >
+                        {typeof content === 'string' ? t(content) : content}
+                      </th>
+                    )
+                  })}
                 </tr>
               ))}
             </thead>

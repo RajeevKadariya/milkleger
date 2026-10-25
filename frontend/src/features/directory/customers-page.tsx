@@ -189,7 +189,6 @@ export function CustomersPage() {
     <div className="space-y-5">
       <PageHeader
         title="Customers"
-        description="Buyers and accounts — credit limits, balances and statements. Open a customer to see their ledger, invoices and receipts."
         actions={
           <Button onClick={openCreate}>
             <Plus />

@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import type { SettingDefinition } from '@/features/settings/constants'
+import { useLanguage } from '@/lib/i18n'
 
 /** Renders the control that matches a setting's declared `kind`. */
 export function SettingField({
@@ -27,6 +28,7 @@ export function SettingField({
   productOptions: ComboboxOption[]
   onChange: (value: string) => void
 }) {
+  const { t } = useLanguage()
   const id = `setting-${definition.key}`
 
   if (definition.kind === 'boolean') {
@@ -34,10 +36,10 @@ export function SettingField({
       <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2">
         <div className="min-w-0">
           <label htmlFor={id} className="text-[0.8125rem] font-medium text-foreground">
-            {definition.label}
+            {t(definition.label)}
           </label>
           {definition.help ? (
-            <p className="text-2xs text-muted-foreground">{definition.help}</p>
+            <p className="text-2xs text-muted-foreground">{t(definition.help)}</p>
           ) : null}
         </div>
         <Switch
@@ -79,9 +81,9 @@ export function SettingField({
           options={productOptions}
           disabled={disabled}
           invalid={Boolean(error)}
-          placeholder="None — disable stock intake"
-          searchPlaceholder="Search products…"
-          emptyText="No products match."
+          placeholder={t('None')}
+          searchPlaceholder={t('Search products…')}
+          emptyText={t('No products match.')}
         />
       </Field>
     )

@@ -101,8 +101,8 @@ export function AddProductDialog({
         <DialogHeader>
           <DialogTitle>Add a product to the register</DialogTitle>
           <DialogDescription>
-            Add a one-off product such as curd or paneer for this delivery. The customer&apos;s
-            saved usual order is not changed.
+            Add curd, paneer or another product for this delivery. The saved usual order stays the
+            same.
           </DialogDescription>
         </DialogHeader>
 

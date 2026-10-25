@@ -188,7 +188,7 @@ export function StockAdjustmentForm({
         htmlFor="adjust-reason"
         required
         error={fieldErrors.reason ?? (attempted ? reasonError : undefined)}
-        hint="Recorded on the movement and the audit trail."
+        hint="Tell us why the stock is changing."
       >
         <Textarea
           id="adjust-reason"
